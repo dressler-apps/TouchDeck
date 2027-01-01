@@ -2,9 +2,18 @@ import Foundation
 
 /// Eine der 25 Tasten rechts.
 struct Taste: Codable, Equatable {
-    enum Art: String, Codable {
-        case programm, datei, adresse, ordner, zurueck, seiteVor, seiteZurueck
-        case spotify, medien, kuerzel, text, mehrfach, pause, ha, sq, layout, haGruppe, thermostat, teams
+    /// Art der Taste als Kennung, offen für Plugins. Eine unbekannte Art bleibt beim Speichern erhalten.
+    struct Art: RawRepresentable, Hashable, Sendable, Codable {
+        let rawValue: String
+        init(rawValue: String) { self.rawValue = rawValue }
+
+        static let programm = Art(rawValue: "programm"), datei = Art(rawValue: "datei"), adresse = Art(rawValue: "adresse")
+        static let ordner = Art(rawValue: "ordner"), zurueck = Art(rawValue: "zurueck")
+        static let seiteVor = Art(rawValue: "seiteVor"), seiteZurueck = Art(rawValue: "seiteZurueck")
+        static let spotify = Art(rawValue: "spotify"), medien = Art(rawValue: "medien"), kuerzel = Art(rawValue: "kuerzel")
+        static let text = Art(rawValue: "text"), mehrfach = Art(rawValue: "mehrfach"), pause = Art(rawValue: "pause")
+        static let ha = Art(rawValue: "ha"), sq = Art(rawValue: "sq"), layout = Art(rawValue: "layout")
+        static let haGruppe = Art(rawValue: "haGruppe"), thermostat = Art(rawValue: "thermostat")
     }
 
     var art: Art
@@ -35,8 +44,9 @@ struct Taste: Codable, Equatable {
     var schritte: [Taste]?
     /// Herkunft aus der Bibliothek.
     var vorlage: String?
+    /// Eigene Einstellungen eines Plugins.
+    var werte: [String: String]?
 
-    static func spotify(_ aktion: SpotifyAktion) -> Taste { Taste(art: .spotify, ziel: aktion.rawValue) }
     static func medien(_ aktion: MedienAktion) -> Taste { Taste(art: .medien, ziel: aktion.rawValue) }
 
     /// Beschreibung in der Liste einer Mehrfachaktion.
@@ -45,7 +55,6 @@ struct Taste: Codable, Equatable {
         case .programm: "Programm: \(titel ?? "")"
         case .datei: "Öffnen: \(titel ?? "")"
         case .adresse: "Webseite: \(ziel ?? "")"
-        case .spotify: "Spotify: \(ziel.flatMap(SpotifyAktion.init)?.name ?? "?")"
         case .medien: "Medien: \(ziel.flatMap(MedienAktion.init)?.name ?? "?")"
         case .kuerzel: "Tastenkürzel: \(kuerzel?.name ?? "?")"
         case .text: "Text: \((ziel ?? "").replacingOccurrences(of: "\n", with: " ↩ "))"
@@ -54,9 +63,9 @@ struct Taste: Codable, Equatable {
             if let grad { "\(titel ?? ziel ?? "?"): \(Temperatur.text(grad)) °C" }
             else { "\(titel ?? ziel ?? "?"): \(befehl == "on" ? "an" : befehl == "off" ? "aus" : "umschalten / auslösen")" }
         case .sq: "SQ: \(sq?.kurz ?? "?")"
-        case .teams: "Teams: \(ziel.flatMap(TeamsAktion.init)?.name ?? "?")"
         case .layout: "Layout: \(titel ?? "?")"
-        default: art.rawValue
+        default:
+            if let p = Verzeichnis.taste(art.rawValue) { p.art.name + ": " + (titel ?? ziel ?? "?") } else { art.rawValue }
         }
     }
 }
@@ -125,46 +134,7 @@ enum Tastenplan {
     }()
 }
 
-/// Teams lässt sich nur über seine Tastenkürzel bedienen; den Zustand verrät es dabei nicht.
-enum TeamsAktion: String, CaseIterable {
-    case mute, kamera, auflegen
-
-    var name: String {
-        switch self {
-        case .mute: "Mikrofon an/aus"
-        case .kamera: "Kamera an/aus"
-        case .auflegen: "Auflegen"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .mute: "mic.fill"
-        case .kamera: "video.fill"
-        case .auflegen: "phone.down.fill"
-        }
-    }
-
-    /// ⇧⌘M, ⇧⌘O, ⇧⌘H.
-    var kuerzel: Kuerzel {
-        let (code, zeichen): (UInt16, String) = switch self {
-        case .mute: (46, "m")
-        case .kamera: (31, "o")
-        case .auflegen: (4, "h")
-        }
-        return Kuerzel(code: code, flags: [.command, .shift], zeichen: zeichen)
-    }
-}
-
-/// Lautstärketasten: Antippen wie bisher, Halten öffnet den Regler.
-enum Tonquelle: Equatable {
-    case mac, spotify
-    var name: String { self == .mac ? "Mac" : "Spotify" }
-}
-
 extension Taste {
-    var tonquelle: Tonquelle? {
-        guard ["stumm", "leiser", "lauter"].contains(ziel) else { return nil }
-        return art == .medien ? .mac : art == .spotify ? .spotify : nil
-    }
+    /// Lautstärketasten des Mac: Antippen wie bisher, Halten öffnet den Regler.
+    var macLautstaerke: Bool { art == .medien && ["stumm", "leiser", "lauter"].contains(ziel) }
 }

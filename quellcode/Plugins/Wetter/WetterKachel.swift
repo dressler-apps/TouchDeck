@@ -1,10 +1,11 @@
 import SwiftUI
+import TouchDeckKit
 
 struct WetterKachel: View {
     /// Ohne alles, was nur Drohnenflug und Fotografie betrifft.
     var allgemein = false
     @Environment(\.u) private var u
-    @Environment(Wetterdienst.self) private var wetter
+    private let wetter = Wetterdienst.aktuell
     @Environment(\.fluggrenzen) private var grenzen
     @Environment(\.wettertage) private var anzahl
     @Environment(\.drohnenwetter) private var drohnenmodul

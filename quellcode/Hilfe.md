@@ -154,10 +154,10 @@ Ort und Vorhersagetage gelten für alle Wetterkacheln.
 
 **Tagesverlauf:** Unter den Tagen steht Stunde für Stunde, wie das Wetter wird: Lage, Temperatur, Sonnenschein (gelber Balken, ab einer Viertelstunde auch eine Sonne im Symbol), Regenrisiko und -menge, Wind und Böen in km/h. Ohne Auswahl ist es der heutige Tag; tippe auf einen anderen Tag, um dessen Verlauf zu sehen. Nach zwei Minuten zeigt die Kachel wieder heute. Vergangene Stunden sind abgeblendet, die laufende ist hervorgehoben. Mit dem Plugin Drohnenwetter zeigt ein Strich unter jeder Stunde die Flugampel. In schmalen Kacheln fasst eine Spalte zwei oder drei Stunden zusammen; in sehr kleinen entfällt der Verlauf. Jede Wetterkachel lässt sich beim Bearbeiten auf **Allgemeines Wetter** stellen.
 
-Mit dem Plugin **Drohnenwetter** zeigen die übrigen Wetterkacheln Flugampel, Kp-Wert und goldene Stunde. Die Grenzwerte stehen unter „Wetter → Flugampel“. Die Ampel ist nur ein Wetterhinweis, keine Luftraumprüfung.
+Ort, Vorschau und Grenzwerte stehen unter **Einstellungen → Plugins → Wetter und Flugampel**. Ist dort **Drohnenwetter** eingeschaltet, zeigen die übrigen Wetterkacheln Flugampel, Kp-Wert und goldene Stunde. Die Ampel ist nur ein Wetterhinweis, keine Luftraumprüfung.
 
 ## Plugins {#plugins}
-Unter **Einstellungen → Plugins** schaltest Du Home Assistant, Mischpult, Claude, Spotify, Teams und Drohnenwetter ein oder aus. Ein ausgeschaltetes Plugin erscheint in keiner Auswahl, baut keine Verbindung auf und fragt keine Freigaben ab. Vorhandene Kacheln und Tasten bleiben erhalten.
+Unter **Einstellungen → Plugins** schaltest Du jedes Plugin ein oder aus, von Wetter und Kalender über Timer und Time Machine bis Home Assistant, Mischpult und Spotify. Ein ausgeschaltetes Plugin erscheint in keiner Auswahl, baut keine Verbindung auf und fragt keine Freigaben ab. Vorhandene Kacheln und Tasten bleiben erhalten.
 
 ## Home Assistant {#homeassistant}
 Plugin einschalten, Adresse eintragen und mit Benutzername und Passwort anmelden, bei Bedarf mit Zwei-Faktor-Code. Das Passwort wird nicht gespeichert, nur das Anmelde-Token. Alternativ geht ein langlebiges Zugriffstoken.

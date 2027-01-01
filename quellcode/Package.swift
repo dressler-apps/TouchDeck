@@ -14,7 +14,10 @@ let plugins = [(ziel: "FritzboxPlugin", ordner: "FritzBox"),
                (ziel: "ZwischenablagePlugin", ordner: "Zwischenablage"),
                (ziel: "ProgrammePlugin", ordner: "Programme"),
                (ziel: "DownloadsPlugin", ordner: "Downloads"),
-               (ziel: "TimeMachinePlugin", ordner: "TimeMachine")]
+               (ziel: "TimeMachinePlugin", ordner: "TimeMachine"),
+               (ziel: "WetterPlugin", ordner: "Wetter"),
+               (ziel: "TeamsPlugin", ordner: "Teams"),
+               (ziel: "SpotifyPlugin", ordner: "Spotify")]
 
 let package = Package(
     name: "TouchDeck",

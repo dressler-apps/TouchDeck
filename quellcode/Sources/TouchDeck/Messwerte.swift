@@ -46,7 +46,6 @@ final class Messwerte {
     private(set) var verlaeufe: [String: [Double]] = [:]
     private(set) var laufwerke: [String: Laufwerk] = [:]
 
-    let wetter = Wetterdienst()
     let ha = HomeAssistant()
     let sq = SQ()
 
@@ -104,7 +103,7 @@ final class Messwerte {
             MainActor.assumeIsolated {
                 self?.messen()
                 self?.claudePruefen()
-                self?.wetterPruefen()
+                self?.pluginTakt()
                 self?.haPruefen()
             }
         }
@@ -115,8 +114,7 @@ final class Messwerte {
     private func claudePruefen() {
     }
 
-    private func wetterPruefen() {
-        if store.config.moeglicheKacheln.contains(where: { [.wetter, .regenradar, .luft].contains($0.typ) }) { wetter.pruefen(ortsname: store.config.wetterOrt) }
+    private func pluginTakt() {
         Plugins.takt(Set(store.config.moeglicheKacheln.filter { store.config.angebot($0.typ) }.map(\.typ.rawValue)))
     }
 

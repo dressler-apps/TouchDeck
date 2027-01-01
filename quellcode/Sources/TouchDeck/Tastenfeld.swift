@@ -313,9 +313,7 @@ struct TasteView: View {
         case .zurueck: symbol("arrow.uturn.backward", t.titel ?? "Zurück", Theme.gedimmt)
         case .seiteVor: symbol("chevron.right", t.titel ?? seitenText, Theme.cyan)
         case .seiteZurueck: symbol("chevron.left", t.titel ?? seitenText, Theme.cyan)
-        case .spotify:
-            if t.tonquelle != nil { lautstaerke(t) } else { spotify(t) }
-        case .medien where t.tonquelle != nil: lautstaerke(t)
+        case .medien where t.macLautstaerke: lautstaerke(t)
         case .medien:
             let aktion = t.ziel.flatMap(MedienAktion.init)
             symbol(aktion?.symbol ?? "questionmark", t.titel ?? aktion?.name, Theme.text)
@@ -331,34 +329,62 @@ struct TasteView: View {
                 symbol("square.stack.3d.up.fill", t.titel, Theme.pink)
             }
         case .haGruppe: gruppe(t)
-        case .teams:
-            let aktion = t.ziel.flatMap(TeamsAktion.init)
-            symbol(aktion?.symbol ?? "questionmark", t.titel ?? aktion?.name, aktion == .auflegen ? Theme.rot : Theme.violett)
         case .thermostat: thermostat(t)
         case .pause: symbol("pause.circle", t.titel, Theme.gedimmt)
         case .ha: homeAssistant(t)
         case .sq: mischpult(t)
         case .layout: symbol("rectangle.3.group.fill", t.titel, t.ziel == tastatur.aktivesLayout ? Theme.gruen : Theme.blau)
+        default: pluginTaste(t)
         }
     }
 
-    /// Lautsprecher mit Stand; Halten öffnet den Regler.
+    /// Lautsprecher des Mac mit Stand; Halten öffnet den Regler.
     private func lautstaerke(_ t: Taste) -> some View {
-        let mac = t.tonquelle == .mac
-        let wert = mac ? tastatur.ausgabe?.lautstaerke.map { Int(($0 * 100).rounded()) } : tastatur.spotify.lautstaerke
-        let stumm = mac ? tastatur.ausgabe?.stumm == true : tastatur.spotify.stumm
-        return beschriftet(t.titel ?? (mac ? "Mac" : "Spotify")) {
+        let wert = tastatur.ausgabe?.lautstaerke.map { Int(($0 * 100).rounded()) }
+        let stumm = tastatur.ausgabe?.stumm == true
+        return standTaste(t.titel ?? "Mac", stumm || wert == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill", Theme.cyan,
+                          wert.map { "\($0) %" } ?? "–")
+            .task {
+                while !Task.isCancelled {
+                    tastatur.ton.auffrischen()
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
+    }
+
+    private func standTaste(_ titel: String?, _ zeichen: String, _ farbe: Color, _ wert: String) -> some View {
+        beschriftet(titel) {
             VStack(spacing: 0.6 * u) {
-                ZeichenBild(stumm || wert == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(height: 4.8 * u)
-                    .foregroundStyle(mac ? Theme.cyan : Theme.gruen)
-                Text(wert.map { "\($0) %" } ?? "–").schrift(u, 2.6, .bold)
+                ZeichenBild(zeichen).frame(height: 4.8 * u).foregroundStyle(farbe)
+                Text(wert).schrift(u, 2.6, .bold)
             }
         }
-        .task {
-            while mac && !Task.isCancelled {
-                tastatur.ton.auffrischen()
-                try? await Task.sleep(for: .seconds(1))
-            }
+    }
+
+    /// Eine Taste, wie ihr Plugin sie beschreibt.
+    @ViewBuilder private func pluginTaste(_ t: Taste) -> some View {
+        let bild = Plugins.fuer(t.art)?.tasteBild(t.art.rawValue, t.daten)
+        if let foto = bild?.bild, let zeilen = bild?.zeilen, !zeilen.isEmpty {
+            Color.clear
+                .overlay(Image(nsImage: foto).resizable().scaledToFill())
+                .overlay(alignment: .bottom) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(zeilen.enumerated()), id: \.offset) { i, text in
+                            Text(text).schrift(u, i == 0 ? 1.7 : 1.4, i == 0 ? .bold : .regular)
+                        }
+                    }
+                    .lineLimit(1)
+                    .padding(.horizontal, 0.6 * u).padding(.vertical, 0.4 * u)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.black.opacity(0.65))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 2.6 * u))
+        } else if let foto = bild?.bild {
+            beschriftet(bild?.titel) { Image(nsImage: foto).resizable().scaledToFit() }
+        } else if let wert = bild?.wert {
+            standTaste(bild?.titel, bild!.symbol, bild!.farbe, wert)
+        } else {
+            symbol(bild?.symbol ?? "questionmark", t.titel ?? bild?.titel, bild?.farbe ?? Theme.gedimmt)
         }
     }
 
@@ -518,44 +544,6 @@ struct TasteView: View {
         // Seitlich Platz für Pegel und Kompressor.
         .padding(.vertical, 1.3 * u).padding(.horizontal, 3.2 * u)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    @ViewBuilder private func spotify(_ t: Taste) -> some View {
-        let sp = tastatur.spotify
-        let gruen = Color(hex: 0x1ED760)
-        switch t.ziel.flatMap(SpotifyAktion.init) {
-        case .cover: cover(sp)
-        case .zurueck: symbol("backward.fill", t.titel, gruen)
-        case .playpause: symbol(sp.spielt ? "pause.fill" : "play.fill", t.titel, gruen)
-        case .vor: symbol("forward.fill", t.titel, gruen)
-        case .stumm: symbol(sp.stumm ? "speaker.slash.fill" : "speaker.wave.2.fill", t.titel, sp.stumm ? Theme.rot : gruen)
-        case .leiser: symbol("speaker.wave.1.fill", t.titel, gruen)
-        case .lauter: symbol("speaker.wave.3.fill", t.titel, gruen)
-        case .playlist: symbol("music.note.list", t.titel, gruen)
-        case nil: symbol("questionmark", t.titel, Theme.gedimmt)
-        }
-    }
-
-    @ViewBuilder private func cover(_ sp: Spotify) -> some View {
-        if let bild = sp.cover {
-            Color.clear
-                .overlay(Image(nsImage: bild).resizable().scaledToFill())
-                .overlay(alignment: .bottom) {
-                    VStack(spacing: 0) {
-                        Text(sp.titel).schrift(u, 1.7, .bold)
-                        Text(sp.interpret).schrift(u, 1.4)
-                    }
-                    .lineLimit(1)
-                    .padding(.horizontal, 0.6 * u).padding(.vertical, 0.4 * u)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.black.opacity(0.65))
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 2.6 * u))
-        } else {
-            beschriftet(sp.fehler ?? (sp.laeuft ? sp.titel : "nicht gestartet")) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: "/Applications/Spotify.app")).resizable().scaledToFit()
-            }
-        }
     }
 
     private var seitenText: String { "\(tastatur.seite + 1) / \(tastatur.seitenzahl)" }

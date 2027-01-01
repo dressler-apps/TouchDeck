@@ -135,19 +135,3 @@ struct RohText: NSViewRepresentable {
         }
     }
 }
-
-/// Text, der erst beim Übernehmen gilt, etwa eine Adresse.
-struct Uebernahmefeld: View {
-    var titel: String
-    var hinweis: String
-    var wert: String
-    var uebernehmen: (String) -> Void
-    @State private var eingabe = ""
-
-    var body: some View {
-        TextField(titel, text: $eingabe, prompt: Text(hinweis))
-            .onSubmit { uebernehmen(eingabe) }
-            .onChange(of: wert, initial: true) { eingabe = wert }
-        if eingabe != wert { Button("Übernehmen") { uebernehmen(eingabe) } }
-    }
-}

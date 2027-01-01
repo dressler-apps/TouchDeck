@@ -23,22 +23,16 @@ struct Config: Codable, Equatable {
     var aktiveSeite = 0
     /// Selbst gesicherte Vorlagen.
     var vorlagen: [Layout] = []
-    var wetterOrt = ""
     /// Bildschirm für Fenster und Touch; `nil`: noch nie gewählt, leer: beliebig.
     var bildschirm: String?
     /// Adresse von Home Assistant; das Token liegt daneben in einer eigenen Datei.
     var haAdresse = ""
     /// IP-Adresse des Mischpults Allen & Heath SQ.
     var sqAdresse = ""
-    /// Client-ID der eigenen Spotify-App (kein Geheimnis); das Token liegt daneben.
-    var spotifyClientID = ""
-    /// 3, 5 oder 7 Tage Vorhersage.
-    var wetterTage = 7
-    var flug = Fluggrenzen()
-    /// Flugampel und Kp-Wert in der Wetterkachel.
-    var drohnenwetter = true
     /// Ausgeschaltete Module (`Modul`); leer: alle an.
     var ohneModule: [String] = []
+    /// Globale Einstellungen je Plugin.
+    var pluginWerte: [String: [String: String]] = [:]
     /// Frühere gemeinsame Tastenbelegung; gilt nur für Layouts ohne eigene.
     var seiten = Tastenplan.standard
     /// Gespeicherte Tasten und Module.
@@ -116,7 +110,7 @@ struct Config: Codable, Equatable {
         var c = Config(layouts: [Layout.standardProfil()])
         c.seiten = c.layouts[0].tasten ?? c.seiten
         for modul in Modul.allCases where !Verzeichnis.grundstock.contains(modul.rawValue) { c.schalten(modul, false) }
-        c.wetterOrt = ortDerZeitzone(TimeZone.current.identifier)
+        c.pluginWerte["wetter"] = ["ort": ortDerZeitzone(TimeZone.current.identifier), "drohne": "0"]
         return c
     }
 
@@ -149,7 +143,18 @@ struct Config: Codable, Equatable {
 }
 
 extension Config {
-    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil }
+    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter, spotifyClientID }
+
+    /// Bis 3.96 standen die Wettereinstellungen direkt in der Konfiguration.
+    private static func altesWetter(_ decoder: Decoder) throws -> [String: String] {
+        let c = try decoder.container(keyedBy: AlteSchluessel.self)
+        var w: [String: String] = [:]
+        w["ort"] = try c.decodeIfPresent(String.self, forKey: .wetterOrt)
+        w["tage"] = try c.decodeIfPresent(Int.self, forKey: .wetterTage).map(String.init)
+        for (name, wert) in try c.decodeIfPresent([String: Double].self, forKey: .flug) ?? [:] { w[name] = String(wert) }
+        if try c.decodeIfPresent(Bool.self, forKey: .drohnenwetter) == false { w["drohne"] = "0" }
+        return w
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -176,15 +181,16 @@ extension Config {
             if let i = profile.firstIndex(where: { $0.name == aktiv }) { aktivesLayout = layouts[i].id }
         }
         version = Self.aktuelleVersion
-        wetterOrt = try c.decodeIfPresent(String.self, forKey: .wetterOrt) ?? ""
         bildschirm = try c.decodeIfPresent(String.self, forKey: .bildschirm)
         haAdresse = try c.decodeIfPresent(String.self, forKey: .haAdresse) ?? ""
-        wetterTage = try c.decodeIfPresent(Int.self, forKey: .wetterTage) ?? 7
         sqAdresse = try c.decodeIfPresent(String.self, forKey: .sqAdresse) ?? ""
-        spotifyClientID = try c.decodeIfPresent(String.self, forKey: .spotifyClientID) ?? ""
-        flug = try c.decodeIfPresent(Fluggrenzen.self, forKey: .flug) ?? Fluggrenzen()
-        drohnenwetter = try c.decodeIfPresent(Bool.self, forKey: .drohnenwetter) ?? true
         ohneModule = try c.decodeIfPresent([String].self, forKey: .ohneModule) ?? []
+        pluginWerte = try c.decodeIfPresent([String: [String: String]].self, forKey: .pluginWerte) ?? [:]
+        if pluginWerte["wetter"] == nil, case let alt = try Self.altesWetter(decoder), !alt.isEmpty { pluginWerte["wetter"] = alt }
+        let alte = try decoder.container(keyedBy: AlteSchluessel.self)
+        if pluginWerte["spotify"] == nil, let id = try alte.decodeIfPresent(String.self, forKey: .spotifyClientID), !id.isEmpty {
+            pluginWerte["spotify"] = ["clientID": id]
+        }
         seiten = try c.decodeIfPresent([Tastenfeld].self, forKey: .seiten) ?? Tastenplan.standard
         if seiten.isEmpty { seiten = [[:]] }
         // Bisher galten die Tasten für alle: Jedes Layout bekommt davon seine eigene Kopie.

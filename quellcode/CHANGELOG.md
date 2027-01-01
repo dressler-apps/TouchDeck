@@ -1,5 +1,19 @@
 # Release Log
 
+## 3.99 – 01.01.2027
+### Neu
+- „Spotify“ ist ein eigenes Plugin, mit Kachel, Tasten, Anmeldung und eigenen Freigaben; Deine Einstellungen werden übernommen
+
+## 3.98 – 01.01.2027
+### Neu
+- „Microsoft Teams“ ist ein eigenes Plugin; Plugins können jetzt auch eigene Tasten und Sequenzschritte mitbringen
+
+## 3.97 – 01.01.2027
+### Neu
+- „Wetter und Flugampel“ ist ein eigenes Plugin; Ort, Vorschau und Grenzwerte stehen unter „Plugins“ und werden übernommen
+### Besser
+- Drohnenwetter ist jetzt ein Schalter beim Wetter statt eines eigenen Eintrags
+
 ## 3.96 – 01.01.2027
 ### Neu
 - Eigene Plugins mit Schalter und Version: Zwischenablage, Programme nach Last, Downloads, Time Machine, Akkustand, Lautstärke

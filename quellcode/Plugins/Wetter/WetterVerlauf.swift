@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 /// Eine Spalte im Tagesverlauf: eine oder mehrere Stunden ab `zeit`.
 struct Abschnitt: Equatable, Identifiable {

@@ -2,6 +2,7 @@ import AVFoundation
 import Observation
 import os
 import SwiftUI
+import TouchDeckKit
 
 /// Pegel aus dem Mikrofon, für Musik, die im selben Raum auf einem anderen Gerät läuft. Nur auf Wunsch,
 /// nur solange die Anzeige zu sehen ist; der Ton wird im Speicher ausgewertet und nirgends gespeichert.

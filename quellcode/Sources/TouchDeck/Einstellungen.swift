@@ -15,14 +15,13 @@ struct AppPanel: View {
     @State var offen: String?
 
     enum Seite: Hashable {
-        case uebersicht, bildschirm, allgemein, wetter, bibliothek, sicherung, plugins
+        case uebersicht, bildschirm, allgemein, bibliothek, sicherung, plugins
 
         var titel: String {
             switch self {
             case .uebersicht: "Einstellungen"
             case .bildschirm: "Bildschirm"
             case .allgemein: "Allgemein"
-            case .wetter: "Wetter"
             case .bibliothek: "Bibliothek und Layouts"
             case .sicherung: "Sicherung"
             case .plugins: "Plugins"
@@ -61,7 +60,6 @@ struct AppPanel: View {
         case .uebersicht: uebersicht
         case .bildschirm: BildschirmWahl(store: store, touch: TouchEingabe.aktuell)
         case .allgemein: allgemein
-        case .wetter: wetter
         case .bibliothek: bibliothek
         case .sicherung: sicherung
         case .plugins:
@@ -77,14 +75,13 @@ struct AppPanel: View {
                 Button("Einrichtung abschließen") { editor.fertig() }
             }
             BildschirmWahl(store: store, touch: TouchEingabe.aktuell)
-            wetter
+            Plugins["wetter"]?.einstellungen()
         }
         Section {
             if !editor.einrichtung {
                 zeile(.bildschirm, "display", TouchEingabe.aktuell.freigabeFehlt ? "Freigabe fehlt"
                       : store.config.bildschirm.flatMap { $0.isEmpty ? nil : $0 } ?? "beliebig")
                 zeile(.allgemein, "gearshape", "")
-                zeile(.wetter, "cloud.sun", store.config.wetterOrt)
             }
             zeile(.plugins, "puzzlepiece.extension", "\(Modul.allCases.filter(store.config.aktiv).count) von \(Modul.allCases.count) an")
         }
@@ -183,7 +180,6 @@ struct AppPanel: View {
         switch modul {
         case .homeAssistant: messwerte.ha.meldung
         case .sq: messwerte.sq.meldung
-        case .spotify: SpotifyWeb.aktuell.angemeldet ? "angemeldet" : "Tasten"
         default: Plugins[modul.rawValue]?.status
         }
     }
@@ -195,14 +191,12 @@ struct AppPanel: View {
             switch modul {
             case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
             case .sq: SQVerbindung(store: store, sq: messwerte.sq)
-            case .spotify: SpotifyVerbindung(store: store)
             default:
                 if let p = Plugins[modul.rawValue], p.einstellungenSymbol != nil {
                     p.einstellungen()
                 } else {
                     Section {
-                        Text(modul == .drohne ? "Die Grenzwerte stehen unter „Wetter“ → Flugampel."
-                             : modul == .teams ? "Keine Einstellungen. Teams-Aktionen wählst Du beim Belegen einer Taste."
+                        Text(Plugins[modul.rawValue]?.kacheln.isEmpty == true ? "Keine Einstellungen. Du wählst die Aktion beim Belegen einer Taste."
                              : "Keine Einstellungen. Die Kacheln stellst Du beim Bearbeiten ein.")
                             .foregroundStyle(.secondary)
                     }
@@ -244,40 +238,8 @@ struct AppPanel: View {
         }
     }
 
-    private var wetter: some View {
-        Section("Wetter") {
-            Uebernahmefeld(titel: "Ort", hinweis: "Stadt oder Postleitzahl", wert: store.config.wetterOrt) { text in
-                let ort = text.trimmingCharacters(in: .whitespaces)
-                if !ort.isEmpty { store.aendern { $0.wetterOrt = ort } }
-            }
-            Picker("Vorhersage", selection: wert(\.wetterTage)) {
-                ForEach([3, 5, 7], id: \.self) { Text("\($0) Tage").tag($0) }
-            }
-            if store.config.drohnenwetter {
-                DisclosureGroup("Flugampel") {
-                    grenze("Wind gelb ab", \.windGelb, "km/h", 0...100)
-                    grenze("Wind rot ab", \.windRot, "km/h", 0...100)
-                    grenze("Böen gelb ab", \.boeenGelb, "km/h", 0...150)
-                    grenze("Böen rot ab", \.boeenRot, "km/h", 0...150)
-                    grenze("Regenrisiko gelb ab", \.regenGelb, "%", 0...100)
-                    grenze("Regenrisiko rot ab", \.regenRot, "%", 0...100)
-                    grenze("Rot unter", \.temperaturRot, "°C", -30...10)
-                    grenze("Kp gelb ab", \.kpGelb, "", 1...9)
-                    Button("Auf Vorgaben zurücksetzen") { store.aendern { $0.flug = Fluggrenzen() } }
-                    Text("Nur ein Wetterhinweis, keine Luftraumprüfung.").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
     private func wert<W: Sendable>(_ pfad: WritableKeyPath<Config, W> & Sendable) -> Binding<W> {
         Binding { store.config[keyPath: pfad] } set: { neu in store.aendern { $0[keyPath: pfad] = neu } }
-    }
-
-    private func grenze(_ titel: String, _ pfad: WritableKeyPath<Fluggrenzen, Double> & Sendable, _ einheit: String,
-                        _ bereich: ClosedRange<Double>) -> some View {
-        let w = Binding { store.config.flug[keyPath: pfad] } set: { neu in store.aendern { $0.flug[keyPath: pfad] = neu } }
-        return Stepper("\(titel) \(Int(w.wrappedValue)) \(einheit)", value: w, in: bereich, step: 1)
     }
 
     /// Anmeldeobjekt von macOS; steht dort unter „TouchDeck“.
@@ -475,42 +437,6 @@ private struct SQVerbindung: View {
             gefunden = await SQ.suchen()
             sucht = false
             if gefunden.isEmpty { hinweis = "Kein Pult gefunden. Ist es eingeschaltet und im selben Netz?" }
-        }
-    }
-}
-
-/// Anmeldung für die Spotify-Kachel. Die Tasten zur Steuerung brauchen sie nicht.
-private struct SpotifyVerbindung: View {
-    var store: ConfigStore
-    @AppStorage(Spotify.ausblendenSchluessel) private var ausblenden = false
-
-    var body: some View {
-        let web = SpotifyWeb.aktuell
-        Section("Fenster") {
-            Toggle("Spotify beim Anmelden und beim Start von TouchDeck ausblenden", isOn: $ausblenden)
-        }
-        Section("Einmal einrichten") {
-            Text("Nur für die Kachel „Spotify-Bibliothek“, mit Spotify Premium. Lege im Developer Dashboard eine App an (Web API), trage als Redirect URI die Adresse unten ein und kopiere die Client-ID hierher.")
-            Button("Developer Dashboard öffnen") { NSWorkspace.shared.open(URL(string: "https://developer.spotify.com/dashboard")!) }
-            LabeledContent("Redirect URI") {
-                Button(SpotifyWeb.rueckweg, systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(SpotifyWeb.rueckweg, forType: .string)
-                }
-                .buttonStyle(.link)
-            }
-        }
-        Section("Anmeldung") {
-            Uebernahmefeld(titel: "Client-ID", hinweis: "32 Zeichen", wert: store.config.spotifyClientID) { text in
-                store.aendern { $0.spotifyClientID = text.trimmingCharacters(in: .whitespacesAndNewlines) }
-            }
-            LabeledContent("Status", value: !web.meldung.isEmpty ? web.meldung : web.angemeldet ? "angemeldet" : "nicht angemeldet")
-            HStack {
-                if web.angemeldet { Button("Abmelden") { web.abmelden() } }
-                Spacer()
-                Button("Anmelden") { web.anmelden(clientID: store.config.spotifyClientID) }
-                    .disabled(store.config.spotifyClientID.isEmpty)
-            }
         }
     }
 }

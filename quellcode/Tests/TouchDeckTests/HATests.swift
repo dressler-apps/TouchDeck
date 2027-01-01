@@ -82,9 +82,9 @@ func verbindungZumTestserver() async throws {
 
 @Test func neueInstallationOhnePersoenliches() {
     let c = Config.erststart
-    #expect(c.layouts.count == 1 && c.bildschirm == nil && !c.drohnenwetter)
+    #expect(c.layouts.count == 1 && c.bildschirm == nil && c.pluginWerte["wetter"]?["drohne"] == "0")
     #expect(c.moduleAus == Set(Modul.allCases))
-    #expect(!c.tastenarten(schritt: false).contains { [.ha, .sq, .spotify, .teams].contains($0) })
+    #expect(!c.tastenarten(schritt: false).contains { [Tastenart.ha, .sq, .spotify, Tastenart(rawValue: "teams")].contains($0) })
     #expect(Config.ortDerZeitzone("America/New_York") == "New York" && Config.ortDerZeitzone("GMT").isEmpty)
     // Alle Bausteine liegen im Raster und verdecken sich nicht, alle Programme gibt es.
     #expect(c.layout.bausteine.allSatisfy(c.layout.frei))
@@ -95,10 +95,10 @@ func verbindungZumTestserver() async throws {
 @Test func moduleSchalten() {
     var c = Config.standard
     #expect(c.moduleAus.isEmpty)
-    c.schalten(.spotify, false)
-    c.schalten(.spotify, false)
-    #expect(c.ohneModule == ["spotify"] && !c.tastenarten(schritt: true).contains(.spotify))
-    c.schalten(.spotify, true)
+    c.schalten(.sq, false)
+    c.schalten(.sq, false)
+    #expect(c.ohneModule == ["sq"] && !c.tastenarten(schritt: true).contains(.sq))
+    c.schalten(.sq, true)
     #expect(c.moduleAus.isEmpty)
-    #expect(!c.seiten[0].values.contains { $0.art == .spotify })
+    #expect(!c.seiten[0].values.contains { $0.art == .sq })
 }

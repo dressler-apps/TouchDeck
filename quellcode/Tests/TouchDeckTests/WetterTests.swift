@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TouchDeck
+@testable import WetterPlugin
 
 private var berlin: Calendar {
     var k = Calendar(identifier: .gregorian)

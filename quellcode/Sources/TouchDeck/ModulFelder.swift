@@ -54,12 +54,6 @@ struct ModulFelder: View {
         case .laufwerke:
             Section("Inhalt") { laufwerke }
             Section("Aussehen") { titel }
-        case .wetter:
-            Section("Inhalt") {
-                Toggle("Allgemeines Wetter", isOn: Binding { kachel.darstellung == "allgemein" } set: { kachel.darstellung = $0 ? "allgemein" : nil })
-                Text("Zeigt nie Flugampel, Kp-Wert und goldene Stunde. Ort und Vorhersagetage gelten für alle Wetterkacheln.")
-                    .foregroundStyle(.secondary)
-            }
         case .haWert:
             Section("Inhalt") {
                 ZielZeile(titel: "Gerät", wert: kachel.entitaet.map { messwerte.ha.zustaende[$0]?.name ?? $0 } ?? "wählen") {
@@ -82,25 +76,6 @@ struct ModulFelder: View {
             }
         case .uhr:
             Text("Die Uhr hat nichts einzustellen.").foregroundStyle(.secondary)
-        case .spotify:
-            Section("Bibliothek zeigt") {
-                ForEach(SpotifyKachel.Reiter.allCases, id: \.self) { r in
-                    Toggle(r.name, isOn: Binding {
-                        SpotifyKachel.Reiter.gezeigt(kachel.reiter).contains(r)
-                    } set: { an in
-                        let jetzt = SpotifyKachel.Reiter.gezeigt(kachel.reiter)
-                        kachel.reiter = SpotifyKachel.Reiter.wahl(SpotifyKachel.Reiter.allCases.filter { $0 == r ? an : jetzt.contains($0) })
-                    })
-                }
-                Text("Alles aus: nur der Player, ohne Anmeldung.").font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Verhalten") {
-                Text("Player: Antippen wie die Spotify-Tasten, halten und ziehen regelt die Lautstärke. Liste: Antippen öffnet oder spielt, halten spielt die Liste sofort oder reiht den Titel ein.")
-                    .foregroundStyle(.secondary)
-            }
-        case .regenradar, .luft:
-            Section("Inhalt") { Text("Gilt für den Ort, der unter „Wetter“ eingetragen ist.").foregroundStyle(.secondary) }
-            Section("Aussehen") { titel }
         case .akku:
             Section("Aussehen") { titel }
         case .sqKachel:

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TouchDeck
+@testable import SpotifyPlugin
 
 @Test func tasteImOrdnerAendern() {
     var seiten = Tastenplan.standard

@@ -9,9 +9,6 @@ enum Oeffnen {
         case .sensor: "app:com.apple.ActivityMonitor"
         case .laufwerke: "app:com.apple.DiskUtility"
         case .uhr: "app:com.apple.clock"
-        case .wetter: "https://www.wetteronline.de"
-        case .regenradar: "https://www.wetteronline.de/regenradar"
-        case .luft: "https://www.wetteronline.de/pollen"
         case .haWert: haSeite(haAdresse)
         // Alle übrigen eingebauten reagieren selbst auf Antippen.
         default: Plugins.fuer(kachel.typ)?.ziel(kachel.typ.rawValue)

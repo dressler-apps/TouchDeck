@@ -20,12 +20,8 @@ struct KachelView: View {
         switch kachel.typ {
         case .sensor: SensorKachel(kachel: kachel)
         case .laufwerke: LaufwerkeKachel(kachel: kachel)
-        case .wetter: WetterKachel(allgemein: kachel.darstellung == "allgemein")
         case .tasten: TastenfeldView(kachel: kachel)
         case .einzeltaste: EinzeltasteView()
-        case .regenradar: RegenradarKachel(kachel: kachel)
-        case .luft: LuftKachel(kachel: kachel)
-        case .spotify: SpotifyKachel(kachel: kachel)
         case .haWert: HAKachel(kachel: kachel)
         case .uhr: UhrKachel(kachel: kachel)
         case .sqFader: FaderKachel(kachel: kachel)

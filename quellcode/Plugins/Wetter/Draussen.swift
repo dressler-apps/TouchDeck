@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 /// Niederschlag der nächsten zwei Stunden aus dem Radar des DWD.
 struct Regenwert: Equatable, Sendable {
@@ -38,15 +39,15 @@ struct Regenwert: Equatable, Sendable {
 
 struct RegenradarKachel: View {
     @Environment(\.u) private var u
-    @Environment(Wetterdienst.self) private var wetter
-    var kachel: Kachel
+    private let wetter = Wetterdienst.aktuell
+    var daten: KachelDaten
     @State private var werte: [Regenwert] = []
     @State private var meldung: String?
 
     var body: some View {
         Glas {
             VStack(alignment: .leading, spacing: 0.6 * u) {
-                Ueberschrift(text: kachel.titel ?? "Regenradar")
+                Ueberschrift(text: daten.titel ?? "Regenradar")
                 Text(wetter.ohneOrt ? "Ort in den Einstellungen eintragen" : meldung ?? (werte.isEmpty ? "lädt …" : Regenwert.satz(werte)))
                     .schrift(u, 2.4, .bold).lineLimit(1).minimumScaleFactor(0.5)
                 Regenbalken(werte: werte)
@@ -138,15 +139,15 @@ struct Luft: Equatable, Sendable {
 
 struct LuftKachel: View {
     @Environment(\.u) private var u
-    @Environment(Wetterdienst.self) private var wetter
-    var kachel: Kachel
+    private let wetter = Wetterdienst.aktuell
+    var daten: KachelDaten
     @State private var luft: Luft?
     @State private var fehlt = false
 
     var body: some View {
         Glas {
             VStack(alignment: .leading, spacing: 0.5 * u) {
-                Ueberschrift(text: kachel.titel ?? "Luft und Pollen")
+                Ueberschrift(text: daten.titel ?? "Luft und Pollen")
                 if let luft {
                     let index = luft.index ?? 0
                     let farbe = index < 40 ? Theme.gruen : index < 80 ? Theme.orange : Theme.rot

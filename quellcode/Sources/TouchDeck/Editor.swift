@@ -245,12 +245,8 @@ final class LayoutEditor {
         ("SQ-Multitrack", 8, 5, Kachel(typ: .sqMehrspur)),
         ("Messwert", 4, 5, Kachel(typ: .sensor, titel: "CPU", haupt: "cpu.last", zweit: "cpu.temperatur", farbe: "cyan")),
         ("Speicher", 4, 5, Kachel(typ: .laufwerke, titel: "Speicher", laufwerke: ["/"])),
-        ("Wetter", 24, 10, Kachel(typ: .wetter)),
         ("Home Assistant", 4, 5, Kachel(typ: .haWert)),
         ("Uhr", 4, 5, Kachel(typ: .uhr, titel: "Uhr")),
-        ("Regenradar", 8, 6, Kachel(typ: .regenradar)),
-        ("Luft und Pollen", 6, 9, Kachel(typ: .luft)),
-        ("Spotify (Player und Bibliothek)", 18, 11, Kachel(typ: .spotify)),
     ]
 
     /// Die eingebauten Arten und die der Plugins.

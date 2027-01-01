@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Testing
 @testable import TouchDeck
+@testable import SpotifyPlugin
 @testable import AkkuPlugin
 @testable import KalenderPlugin
 
@@ -321,9 +322,12 @@ private func testblock() -> [UInt8] {
     for id in messwerte.werte.keys { #expect(Messwerte.namen[id] != nil, "\(id)") }
 }
 
-@Test func lautstaerkeTasten() {
-    #expect(Taste.spotify(.stumm).tonquelle == .spotify && Taste.medien(.stumm).tonquelle == .mac)
-    #expect(Taste.spotify(.vor).tonquelle == nil && Taste.medien(.playpause).tonquelle == nil)
+@MainActor @Test func lautstaerkeTasten() {
+    let spotify = SpotifyErweiterung()
+    func regelt(_ aktion: String) -> Bool { spotify.tasteRegler("spotify", TasteDaten(ziel: aktion)) != nil }
+    #expect(regelt("stumm") && regelt("lauter") && !regelt("vor"))
+    #expect(Taste.medien(.stumm).macLautstaerke && !Taste.medien(.playpause).macLautstaerke)
+    #expect(!Taste(art: .spotify, ziel: "stumm").macLautstaerke)
 }
 
 @Test func stereoPaar() {
@@ -391,17 +395,17 @@ private func testblock() -> [UInt8] {
     let ordner = URL(fileURLWithPath: NSTemporaryDirectory() + "td-\(UUID())")
     let store = ConfigStore(datei: ordner.appending(path: "config.json"))
     let sicherung = ordner.appending(path: "sicherung.json")
-    store.aendern { $0.wetterOrt = "Kiel" }
+    store.aendern { $0.pluginWerte["wetter"] = ["ort": "Kiel"] }
     try store.sichern(nach: sicherung)
-    store.aendern { $0.wetterOrt = "Bremen" }
+    store.aendern { $0.pluginWerte["wetter"] = ["ort": "Bremen"] }
     try store.wiederherstellen(aus: sicherung)
-    #expect(store.config.wetterOrt == "Kiel")
+    #expect(store.config.pluginWerte["wetter"]?["ort"] == "Kiel")
     #expect(FileManager.default.fileExists(atPath: ordner.appending(path: "config-vor-laden.json").path))
     // Fremde Dateien ändern nichts.
     let fremd = ordner.appending(path: "fremd.json")
     try Data("{\"name\": 1}".utf8).write(to: fremd)
     #expect(throws: (any Error).self) { try store.wiederherstellen(aus: fremd) }
-    #expect(store.config.wetterOrt == "Kiel")
+    #expect(store.config.pluginWerte["wetter"]?["ort"] == "Kiel")
 }
 
 @MainActor @Test func sqSpektrum() {

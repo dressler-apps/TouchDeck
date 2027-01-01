@@ -1,3 +1,4 @@
+import TouchDeckKit
 import AppKit
 import CryptoKit
 import Network
@@ -26,7 +27,7 @@ final class SpotifyWeb {
         + "user-read-playback-state user-read-currently-playing user-modify-playback-state user-read-recently-played"
     static let datei = URL.applicationSupportDirectory.appending(path: "TouchDeck/spotify-token")
 
-    private(set) var angemeldet = Zugang.lesen(SpotifyWeb.datei) != nil
+    private(set) var angemeldet = Geheimdatei.lesen(SpotifyWeb.datei) != nil
     private(set) var meldung = ""
     @ObservationIgnored private var zugriff: (token: String, bis: Date)?
     @ObservationIgnored private var horcher: NWListener?
@@ -95,7 +96,7 @@ final class SpotifyWeb {
 
     func abmelden() {
         horcher?.cancel()
-        _ = Zugang.speichern("", in: Self.datei)
+        _ = Geheimdatei.speichern("", in: Self.datei)
         (zugriff, angemeldet, meldung) = (nil, false, "")
     }
 
@@ -115,7 +116,7 @@ final class SpotifyWeb {
             return
         }
         zugriff = (neu, Date() + ((w["expires_in"] as? NSNumber)?.doubleValue ?? 3600) - 60)
-        if let dauer = w["refresh_token"] as? String { _ = Zugang.speichern(dauer, in: Self.datei) }
+        if let dauer = w["refresh_token"] as? String { _ = Geheimdatei.speichern(dauer, in: Self.datei) }
         (angemeldet, meldung) = (true, "")
     }
 
@@ -131,7 +132,7 @@ final class SpotifyWeb {
 
     private func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], clientID: String) async -> Any? {
         if (zugriff?.bis ?? .distantPast) < Date() {
-            guard let dauer = Zugang.lesen(Self.datei) else { angemeldet = false; return nil }
+            guard let dauer = Geheimdatei.lesen(Self.datei) else { angemeldet = false; return nil }
             await token(["grant_type": "refresh_token", "refresh_token": dauer, "client_id": clientID])
         }
         guard let zugriff else { return nil }

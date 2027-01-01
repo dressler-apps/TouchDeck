@@ -4,6 +4,8 @@ import Testing
 @testable import SynologyPlugin
 @testable import DevonthinkPlugin
 @testable import TouchDeck
+@testable import SpotifyPlugin
+@testable import WetterPlugin
 @testable import ZwischenablagePlugin
 @testable import ProgrammePlugin
 @testable import DownloadsPlugin

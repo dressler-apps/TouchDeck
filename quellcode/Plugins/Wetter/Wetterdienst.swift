@@ -5,6 +5,8 @@ import Observation
 /// und Kp-Wert (NOAA SWPC, stündlich). Alles ohne Schlüssel.
 @MainActor @Observable
 final class Wetterdienst {
+    static let aktuell = Wetterdienst()
+
     struct Ort: Hashable, Sendable {
         var name: String
         var breite: Double

@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 enum Wetterlage: CaseIterable {
     case sonnig, heiter, heiterBisWolkig, bewoelkt, nebel, regen, sonneRegen, gewitter, schnee, sonneSchnee
