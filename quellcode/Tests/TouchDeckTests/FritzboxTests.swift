@@ -73,6 +73,15 @@ private let raten = [
     await #expect(throws: FritzFehler.fremd("203.0.113.5")) { _ = try await FritzAbfrage(adresse: "203.0.113.5") }
 }
 
+@MainActor @Test func fritzboxSchriftWaechstMitDerKachel() {
+    #expect(FritzKachel.vergroesserung(CGSize(width: 480, height: 260), 10) == 1)
+    #expect(FritzKachel.vergroesserung(CGSize(width: 720, height: 390), 10) == 1.5)
+    // Die knappere Seite entscheidet, und nach unten wie oben ist Schluss.
+    #expect(FritzKachel.vergroesserung(CGSize(width: 9000, height: 260), 10) == 1)
+    #expect(FritzKachel.vergroesserung(CGSize(width: 10, height: 10), 10) == 0.8)
+    #expect(FritzKachel.vergroesserung(CGSize(width: 9000, height: 9000), 10) == 2 && FritzKachel.vergroesserung(.zero, 0) == 1)
+}
+
 /// Eingerichtet wird an der Kachel, nicht auf einer Unterseite der App.
 @MainActor @Test func fritzboxOhneEigeneUnterseite() {
     #expect(FritzboxErweiterung().einstellungenSymbol == nil)
@@ -85,6 +94,8 @@ private let raten = [
     #expect(FritzText.auslastung(1, tarif: nil, leitung: nil) == nil && FritzText.auslastung(1, tarif: nil, leitung: 0) == nil)
     #expect(FritzText.tarif("62,5") == 62.5 && FritzText.tarif("") == nil && FritzText.tarif("-1") == nil && FritzText.tarif("inf") == nil)
     #expect(FritzText.dauer(1_273_326) == "14 T 17 Std" && FritzText.dauer(3_720) == "1 Std 2 Min" && FritzText.dauer(59) == "0 Min")
+    #expect(FritzText.anschluss(art: "DSL", version: "8.55") == "DSL · FRITZ!OS 8.55")
+    #expect(FritzText.anschluss(art: "DSL", version: "") == "DSL" && FritzText.anschluss(art: nil, version: nil).isEmpty)
     #expect(FritzText.rate(10e6) == "10,0" && FritzText.rate(940e6) == "940")
     #expect(FritzText.menge(1_131_617_296_428) == "1,13 TB" && FritzText.menge(58_432_494_581) == "58 GB")
 }

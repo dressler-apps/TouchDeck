@@ -107,6 +107,11 @@ enum FritzText {
         return stunden > 0 ? "\(stunden) Std \(minuten) Min" : "\(minuten) Min"
     }
 
+    /// „Glasfaser · FRITZ!OS 8.55“; was fehlt, entfällt.
+    static func anschluss(art: String?, version: String?) -> String {
+        [art, version.flatMap { $0.isEmpty ? nil : "FRITZ!OS " + $0 }].compactMap { $0 }.joined(separator: " · ")
+    }
+
     /// Eingabe aus den Einstellungen, mit Komma oder Punkt; leer oder unsinnig heißt „kein Tarif“.
     static func tarif(_ text: String) -> Double? {
         guard let wert = Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")),
