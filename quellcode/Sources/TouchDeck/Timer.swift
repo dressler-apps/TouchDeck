@@ -104,15 +104,18 @@ struct TimerKachel: View {
             GeometryReader { g in
                 let hoch = g.size.height, breit = g.size.width
                 let taste = min(hoch * 0.2, breit * 0.2)
+                // In kleinen Kacheln schrumpft die Kopfzeile mit, sonst bleibt vom Titel nichts.
+                let k = min(u, hoch / 16)
                 VStack(spacing: hoch * 0.04) {
                     HStack(spacing: u) {
                         Ueberschrift(text: kachel.titel ?? (z.stoppuhr ? "Stoppuhr" : pomodoro ? (z.pause ? "Pause" : "Pomodoro \(z.runden + 1)") : "Timer"))
                         Spacer(minLength: 0)
-                        Image(systemName: z.stoppuhr ? "timer" : "stopwatch").schrift(u, 2.2)
-                            .frame(width: 5 * u, height: 3.5 * u).contentShape(Rectangle())
+                        Image(systemName: z.stoppuhr ? "timer" : "stopwatch").schrift(k, 2.2)
+                            .frame(width: 5 * k, height: 3.5 * k).contentShape(Rectangle())
                             .onTapGesture { if !z.laeuft { z.stoppuhr.toggle() } }
                             .accessibilityLabel(z.stoppuhr ? "Zum Timer" : "Zur Stoppuhr")
                     }
+                    .environment(\.u, k)
                     TimelineView(.periodic(from: .now, by: 0.2)) { t in
                         Text(Zeitnehmer.text(z.zeit(t.date)))
                             .font(.system(size: min(hoch * 0.34, breit * 0.26), weight: .bold).monospacedDigit())

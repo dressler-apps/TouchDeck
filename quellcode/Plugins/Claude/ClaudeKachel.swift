@@ -9,23 +9,42 @@ struct ClaudeKachel: View {
     var body: some View {
         let claude = kanal.lesen(ClaudeZustand.self) ?? ClaudeZustand()
         return Glas {
-            TimelineView(.everyMinute) { t in
-                VStack(alignment: .leading, spacing: 0) {
-                    Ueberschrift(text: daten.titel ?? "Claude")
-                    Spacer(minLength: 0)
-                    if let stand = claude.stand {
-                        zeile("Session", stand.session, t.date)
-                        Spacer(minLength: 0)
-                        zeile("Woche", stand.woche, t.date)
-                    } else {
-                        Text("–").schrift(u, 6, .bold)
-                        Text(claude.meldung).schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
-                        Spacer(minLength: 0)
-                    }
-                }
+            // In kleinen Kacheln schrumpft der Inhalt mit, statt oben und unten hinauszuragen.
+            GeometryReader { g in
+                let klein = min(u, g.size.height / Self.bedarf)
+                ClaudeInhalt(titel: daten.titel ?? "Claude", claude: claude)
+                    .environment(\.u, klein)
+                    .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
             }
         }
         .task { await kanal.zuschauen() }
+    }
+
+    /// Höhe von Titel, Session und Woche in Vielfachen von `u`.
+    static let bedarf: CGFloat = 17
+}
+
+private struct ClaudeInhalt: View {
+    @Environment(\.u) private var u
+    var titel: String
+    var claude: ClaudeZustand
+
+    var body: some View {
+        TimelineView(.everyMinute) { t in
+            VStack(alignment: .leading, spacing: 0) {
+                Ueberschrift(text: titel)
+                Spacer(minLength: 0)
+                if let stand = claude.stand {
+                    zeile("Session", stand.session, t.date)
+                    Spacer(minLength: 0)
+                    zeile("Woche", stand.woche, t.date)
+                } else {
+                    Text("–").schrift(u, 6, .bold)
+                    Text(claude.meldung).schrift(u, 1.8).foregroundStyle(Theme.gedimmt).lineLimit(1).minimumScaleFactor(0.6)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
     }
 
     private func zeile(_ name: String, _ grenze: ClaudeStand.Grenze?, _ jetzt: Date) -> some View {

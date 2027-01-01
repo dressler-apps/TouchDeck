@@ -1,5 +1,10 @@
 # Release Log
 
+## 3.91 – 01.01.2027
+### Behoben
+- Claude-Verbrauch (Plugin 1.01): In kleinen Kacheln ragte der Inhalt oben hinaus und die Woche war abgeschnitten
+- Timer: In kleinen Kacheln bleibt der Titel lesbar
+
 ## 3.90 – 01.01.2027
 ### Neu
 - Jedes Plugin hat eine eigene Version (Einstellungen → Plugins). Eine erlaubte eigene Fassung mit höherer Version ersetzt die mitgelieferte, ohne neue App

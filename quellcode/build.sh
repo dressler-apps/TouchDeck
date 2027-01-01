@@ -54,8 +54,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.haukedressler.touchdeck</string>
   <key>CFBundleExecutable</key><string>TouchDeck</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>3.90</string>
-  <key>CFBundleVersion</key><string>390</string>
+  <key>CFBundleShortVersionString</key><string>3.91</string>
+  <key>CFBundleVersion</key><string>391</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSLocalNetworkUsageDescription</key><string>TouchDeck liest Werte aus Home Assistant und schaltet Geräte im Heimnetz und steuert das Mischpult.</string>
