@@ -131,6 +131,16 @@ Kacheln ohne eigene Tasten öffnen beim Antippen, was zu ihnen gehört: Messwert
 
 Zeigt die Aufgaben von **Hyper Backup** mit Ergebnis, letzter und nächster Sicherung und Fortschritt, dazu die Belegung der Volumes und Warnungen zu den Platten. Fehlgeschlagene oder seit 14 Tagen (einstellbar) überfällige Backups lassen die Kachel rot blinken. Verbinden unter **App → Plugins → Synology** mit einem Administratorkonto, bei zweistufiger Anmeldung einmal mit Code. Bei einem selbst ausgestellten Zertifikat merkt sich TouchDeck das der ersten Verbindung.
 
+## FRITZ!Box {#fritzbox}
+Zeigt, ob die Internetverbindung steht und seit wann, dazu Download und Upload mit Auslastung, den Verlauf der letzten fünf Minuten und die Datenmenge laut Zähler der Box. Die Raten sind Mittelwerte über etwa fünf Sekunden. Antippen öffnet die Oberfläche der FRITZ!Box. TouchDeck liest nur und verstellt nichts.
+
+Unter **App → Plugins → FRITZ!Box** trägst Du den **Tarif** ein, auf den sich die Auslastung bezieht. Ohne Angabe gilt, was die Technik der Leitung hergibt; das ist oft mehr als gebucht.
+
+**Anmeldung (freiwillig):** Mit einem Benutzer der FRITZ!Box zeigt die Kachel auch, wie lange die Box läuft, und die Version von FRITZ!OS. Das Passwort liegt unverschlüsselt auf diesem Mac in einer Datei, die nur Dein Benutzerkonto lesen darf.
+
+- **Führt nicht ins Heimnetz:** statt „fritz.box“ die IP-Adresse der Box eintragen, meist 192.168.178.1. TouchDeck fragt nur private Adressen ab.
+- **Gibt keine Auskunft:** in der FRITZ!Box unter „Heimnetz → Netzwerk → Netzwerkeinstellungen“ den Zugriff für Anwendungen und die Statusinformationen über UPnP erlauben.
+
 ## DEVONthink-Backup {#backup}
 Zeigt das Ergebnis der letzten Sicherung von DTBackup. Andere Programme können dieselbe Kachel nutzen, wenn sie eine JSON-Datei schreiben mit `name`, `zustand` (`laeuft`, `ok`, `warnung`, `fehler`), `beginn`, `letzterErfolg` (beide ISO 8601), `meldung`, `gueltigTage` und während des Laufs `fortschritt` (0 bis 1); dann zeigt die Kachel Prozent und Balken. Mit der Liste `datenbanken` (je `name`, `anteil` 0 bis 1 und `schritt`: `wartet`, `pruefen`, `archivieren`, `export`, `fertig`, `fehler`, `uebersprungen`; DTBackup ab 1.80) zeigt sie zusätzlich, wie viele Datenbanken gesichert sind, einen Balken mit einem Abschnitt je Datenbank und den Stand jeder einzelnen. Die Kachel gehört zum Plugin „DEVONthink“ und steht unter „+ Neu“ als „DEVONthink-Backup“.
 
