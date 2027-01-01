@@ -134,7 +134,7 @@ Zeigt die Aufgaben von **Hyper Backup** mit Ergebnis, letzter und nächster Sich
 ## FRITZ!Box {#fritzbox}
 Zeigt, ob die Internetverbindung steht und seit wann, dazu Download und Upload mit Auslastung, den Verlauf der letzten fünf Minuten und die Datenmenge laut Zähler der Box. Die Raten sind Mittelwerte über etwa fünf Sekunden. Antippen öffnet die Oberfläche der FRITZ!Box. TouchDeck liest nur und verstellt nichts.
 
-Unter **App → Plugins → FRITZ!Box** trägst Du den **Tarif** ein, auf den sich die Auslastung bezieht. Ohne Angabe gilt, was die Technik der Leitung hergibt; das ist oft mehr als gebucht.
+Die Einstellungen erscheinen, wenn Du beim Bearbeiten die Kachel antippst; sie gelten für alle FRITZ!Box-Kacheln und wirken sofort. Dort trägst Du den **Tarif** ein, auf den sich die Auslastung bezieht. Ohne Angabe gilt, was die Technik der Leitung hergibt; das ist oft mehr als gebucht.
 
 **Anmeldung (freiwillig):** Mit einem Benutzer der FRITZ!Box zeigt die Kachel auch, wie lange die Box läuft, und die Version von FRITZ!OS. Das Passwort liegt unverschlüsselt auf diesem Mac in einer Datei, die nur Dein Benutzerkonto lesen darf.
 

@@ -1,7 +1,7 @@
 import SwiftUI
 import TouchDeckKit
 
-/// Unterseite „FRITZ!Box“ in den Einstellungen.
+/// Abschnitte im Bearbeiten-Feld der Kachel. Sie gelten für alle FRITZ!Box-Kacheln, denn es gibt nur eine Verbindung.
 struct FritzEinstellungen: View {
     let kanal: Kanal
     @State private var adresse = ""
@@ -21,7 +21,7 @@ struct FritzEinstellungen: View {
                 Spacer()
                 Button("Übernehmen") { kanal.senden("einrichten", ["adresse": adresse, "runter": runter, "rauf": rauf]) }
             }
-            Text("Die Auslastung bezieht sich auf den Tarif. Ohne Angabe gilt, was die Technik der Leitung hergibt; das ist oft mehr als gebucht.")
+            Text("Die Auslastung bezieht sich auf den Tarif. Ohne Angabe gilt, was die Technik der Leitung hergibt; das ist oft mehr als gebucht. Diese Angaben gelten für alle FRITZ!Box-Kacheln und sofort, auch nach „Verwerfen“.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .onAppear {

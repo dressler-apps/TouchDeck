@@ -73,6 +73,11 @@ private let raten = [
     await #expect(throws: FritzFehler.fremd("203.0.113.5")) { _ = try await FritzAbfrage(adresse: "203.0.113.5") }
 }
 
+/// Eingerichtet wird an der Kachel, nicht auf einer Unterseite der App.
+@MainActor @Test func fritzboxOhneEigeneUnterseite() {
+    #expect(FritzboxErweiterung().einstellungenSymbol == nil)
+}
+
 @Test func fritzboxTexte() {
     #expect(FritzText.auslastung(50e6, tarif: 100, leitung: 1e9) == 0.5)
     #expect(FritzText.auslastung(50e6, tarif: nil, leitung: 1e9) == 0.05)

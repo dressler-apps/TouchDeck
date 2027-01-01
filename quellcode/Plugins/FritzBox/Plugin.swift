@@ -11,9 +11,12 @@ final class FritzboxErweiterung: TouchDeckPlugin {
         AnyView(FritzKachel(daten: daten, kanal: FritzDienst.aktuell.kanal))
     }
 
+    /// Alles steht bei der Kachel, deshalb gibt es keine eigene Unterseite in den Einstellungen der App.
+    override func kachelEinstellungen(_ typ: String, _ daten: Binding<KachelDaten>) -> AnyView {
+        AnyView(FritzEinstellungen(kanal: FritzDienst.aktuell.kanal))
+    }
+
     override func ziel(_ typ: String) -> String? { FritzAdresse.oberflaeche(FritzDienst.aktuell.zustand.adresse) }
-    override var einstellungenSymbol: String? { "wifi.router" }
-    override func einstellungen() -> AnyView { AnyView(FritzEinstellungen(kanal: FritzDienst.aktuell.kanal)) }
     override var status: String { FritzDienst.aktuell.zustand.adresse }
     override func einmalLaden() async { await FritzDienst.aktuell.abfragen() }
 }
