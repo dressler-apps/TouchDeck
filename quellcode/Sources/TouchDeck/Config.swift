@@ -26,7 +26,6 @@ struct Config: Codable, Equatable {
     /// Bildschirm für Fenster und Touch; `nil`: noch nie gewählt, leer: beliebig.
     var bildschirm: String?
     /// Adresse von Home Assistant; das Token liegt daneben in einer eigenen Datei.
-    var haAdresse = ""
     /// IP-Adresse des Mischpults Allen & Heath SQ.
     var sqAdresse = ""
     /// Ausgeschaltete Module (`Modul`); leer: alle an.
@@ -143,7 +142,7 @@ struct Config: Codable, Equatable {
 }
 
 extension Config {
-    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter, spotifyClientID }
+    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter, spotifyClientID, haAdresse }
 
     /// Bis 3.96 standen die Wettereinstellungen direkt in der Konfiguration.
     private static func altesWetter(_ decoder: Decoder) throws -> [String: String] {
@@ -182,7 +181,6 @@ extension Config {
         }
         version = Self.aktuelleVersion
         bildschirm = try c.decodeIfPresent(String.self, forKey: .bildschirm)
-        haAdresse = try c.decodeIfPresent(String.self, forKey: .haAdresse) ?? ""
         sqAdresse = try c.decodeIfPresent(String.self, forKey: .sqAdresse) ?? ""
         ohneModule = try c.decodeIfPresent([String].self, forKey: .ohneModule) ?? []
         pluginWerte = try c.decodeIfPresent([String: [String: String]].self, forKey: .pluginWerte) ?? [:]
@@ -190,6 +188,9 @@ extension Config {
         let alte = try decoder.container(keyedBy: AlteSchluessel.self)
         if pluginWerte["spotify"] == nil, let id = try alte.decodeIfPresent(String.self, forKey: .spotifyClientID), !id.isEmpty {
             pluginWerte["spotify"] = ["clientID": id]
+        }
+        if pluginWerte["homeAssistant"] == nil, let adresse = try alte.decodeIfPresent(String.self, forKey: .haAdresse), !adresse.isEmpty {
+            pluginWerte["homeAssistant"] = ["adresse": adresse]
         }
         seiten = try c.decodeIfPresent([Tastenfeld].self, forKey: .seiten) ?? Tastenplan.standard
         if seiten.isEmpty { seiten = [[:]] }

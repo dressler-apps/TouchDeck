@@ -18,10 +18,10 @@ struct ModulFelder: View {
 
     /// Für Kacheln, die sonst nichts mit dem Antippen anfangen.
     @ViewBuilder private var antippen: some View {
-        if let standard = Oeffnen.standard(kachel, haAdresse: store.config.haAdresse) ?? kachel.oeffnet {
+        if let standard = Oeffnen.standard(kachel) ?? kachel.oeffnet {
             Section("Beim Antippen") {
                 LabeledContent("Öffnet") {
-                    Text(Oeffnen.ziel(kachel, haAdresse: store.config.haAdresse).map(Oeffnen.name) ?? "nichts").lineLimit(1)
+                    Text(Oeffnen.ziel(kachel).map(Oeffnen.name) ?? "nichts").lineLimit(1)
                 }
                 Button("Andere App oder Datei …") { Dialog.nachher { zielWaehlen() } }
                 Uebernahmefeld(titel: "Webadresse", hinweis: "https://…", wert: kachel.oeffnet?.contains("://") == true ? kachel.oeffnet ?? "" : "") { text in
@@ -44,26 +44,6 @@ struct ModulFelder: View {
 
     @ViewBuilder private var felder: some View {
         switch kachel.typ {
-        case .haWert:
-            Section("Inhalt") {
-                ZielZeile(titel: "Gerät", wert: kachel.entitaet.map { verbindungen.ha.zustaende[$0]?.name ?? $0 } ?? "wählen") {
-                    guard let id = tastatur.haWaehlen(.alles, "Gerät wählen", vorher: kachel.entitaet.map { [$0] } ?? [])?.first else { return }
-                    var neu = kachel
-                    neu.entitaet = id
-                    neu.titel = nil
-                    // Was sich gefahrlos schalten lässt, bekommt gleich den Schalter.
-                    neu.darstellung = HomeAssistant.schaltbar.contains(String(id.prefix { $0 != "." })) ? "schalter" : nil
-                    kachel = neu
-                }
-            }
-            Section("Aussehen") {
-                titel
-                Picker("Darstellung", selection: text(\.darstellung)) {
-                    Text("Automatisch").tag("")
-                    ForEach(HAAnzeige.Form.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
-                }
-                Text("Nur „Schalter“ schaltet beim Antippen.").font(.caption).foregroundStyle(.secondary)
-            }
         case .akku:
             Section("Aussehen") { titel }
         case .sqKachel:
@@ -150,7 +130,7 @@ struct ModulFelder: View {
 
     private var titel: some View {
         TextField("Titel", text: text(\.titel), prompt: Text(
-            kachel.typ == .sqFader || kachel.typ == .sqKachel ? "Name vom Pult" : kachel.typ == .haWert ? "Name aus Home Assistant" : "ohne"))
+            kachel.typ == .sqFader || kachel.typ == .sqKachel ? "Name vom Pult" : Verzeichnis.kachel(kachel.typ)?.titelHinweis ?? "ohne"))
     }
 
     @ViewBuilder private func kanal(hauptweg: String) -> some View {

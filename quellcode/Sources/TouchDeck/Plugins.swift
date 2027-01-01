@@ -186,6 +186,28 @@ enum Plugins {
             store.aendern { c in c.zuletzt = Array((neu + c.zuletzt.filter { !neu.contains($0) }).prefix(40)) }
         }
         Wirt.kacheln = { store.config.moeglicheKacheln.filter { store.config.angebot($0.typ) }.map { ($0.typ.rawValue, $0.daten) } }
+        Wirt.imLayout = {
+            let layout = store.gezeigt
+            var tasten: [TasteDaten] = []
+            func sammeln(_ t: Taste) {
+                tasten.append(t.daten)
+                t.tasten?.values.forEach(sammeln)
+                t.schritte?.forEach(sammeln)
+            }
+            layout.tasten?.forEach { $0.values.forEach(sammeln) }
+            layout.kacheln.compactMap(\.taste).forEach(sammeln)
+            return (layout.kacheln.map(\.daten), tasten)
+        }
+        Wirt.frage = { name, werte in
+            switch name {
+            case "version": return ["version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""]
+            case "oeffnen":
+                guard let ziel = werte["ziel"] else { return nil }
+                Oeffnen.ausfuehren(ziel)
+                return [:]
+            default: return nil
+            }
+        }
         Wirt.werte = { store.config.pluginWerte[$0] ?? [:] }
         Wirt.werteSetzen = { kennung, werte in store.aendern { $0.pluginWerte[kennung] = werte } }
     }
@@ -254,7 +276,7 @@ enum Plugins {
         }
         // Erst die Fassung prüfen: Ein unpassendes Plugin darf gar nicht erst etwas bauen.
         let fassung = unsafeBitCast(stand, to: Stand.self)()
-        guard fassung == TouchDeckPlugin.schnittstelle else {
+        guard (TouchDeckPlugin.mindestens...TouchDeckPlugin.schnittstelle).contains(fassung) else {
             throw Fehler(errorDescription: "passt nicht zu dieser Version (Schnittstelle \(fassung))")
         }
         let objekt = Unmanaged<AnyObject>.fromOpaque(unsafeBitCast(erzeugen, to: Erzeugen.self)()).takeRetainedValue()
@@ -269,7 +291,7 @@ extension Kachel {
     /// Felder aus der Zeit vor den Plugins; sie bleiben so im Layout, ein Plugin sieht sie unter `werte`.
     private static var alteFelder: [(name: String, pfad: WritableKeyPath<Kachel, String?>)] {
         [("datum", \.datum), ("haltestelle", \.haltestelle), ("ziel", \.ziel), ("zielName", \.zielName),
-         ("haupt", \.haupt), ("zweit", \.zweit)]
+         ("haupt", \.haupt), ("zweit", \.zweit), ("entitaet", \.entitaet)]
     }
 
     /// Was ein Plugin von den Einstellungen der Kachel sieht.
@@ -327,11 +349,20 @@ extension Taste {
         get {
             var w = werte ?? [:]
             w["playlist"] = playlist
-            return TasteDaten(titel: titel, ziel: ziel, werte: w)
+            w["befehl"] = befehl
+            w["grad"] = grad.map { String($0) }
+            w["stufe"] = stufe.map { String($0) }
+            w["ziele"] = ziele?.joined(separator: "\n")
+            return TasteDaten(typ: art.rawValue, titel: titel, ziel: ziel, werte: w)
         }
         set {
             var w = newValue.werte
+            if let typ = newValue.typ { art = Art(rawValue: typ) }
             playlist = w.removeValue(forKey: "playlist")
+            befehl = w.removeValue(forKey: "befehl")
+            grad = w.removeValue(forKey: "grad").flatMap(Double.init)
+            stufe = w.removeValue(forKey: "stufe").flatMap(Double.init)
+            ziele = w.removeValue(forKey: "ziele").map { $0.split(separator: "\n").map(String.init) }
             (titel, ziel, werte) = (newValue.titel, newValue.ziel, w.isEmpty ? nil : w)
         }
     }

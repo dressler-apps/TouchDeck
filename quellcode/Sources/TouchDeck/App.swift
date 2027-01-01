@@ -50,7 +50,7 @@ struct TouchDeckApp {
         }
         let store = ConfigStore(datei: datei)
         let verbindungen = gemessen(store)
-        let renderer = ImageRenderer(content: DashboardView(store: store, verbindungen: verbindungen, tastatur: Tastatur(store: store, ha: verbindungen.ha, sq: verbindungen.sq),
+        let renderer = ImageRenderer(content: DashboardView(store: store, verbindungen: verbindungen, tastatur: Tastatur(store: store, sq: verbindungen.sq),
                                                              editor: LayoutEditor(store: store), standbild: true)
             .frame(width: store.config.layout.istHochkant ? 1200 : 1920, height: store.config.layout.istHochkant ? 1860 : 720))
         guard let bild = renderer.cgImage,
@@ -282,10 +282,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             for (name, freigabe): (String, Freigaben.Art) in [("vollzugriff", .vollzugriff), ("kontakte", .kontakte), ("netz", .netz),
                                                              ("kalender", .kalender), ("downloads", .downloads)]
             where plugins.contains(name) { art.insert(freigabe) }
-            if store.config.aktiv(.homeAssistant) || store.config.aktiv(.sq) { art.insert(.netz) }
+            let dauer = Set(Plugins.geladen.values.filter { store.config.aktiv(Modul(rawValue: $0.kennung)) }.flatMap(\.dauerFreigaben))
+            if dauer.contains("netz") || store.config.aktiv(.sq) { art.insert(.netz) }
             return art
         }
-        f.netzVerbunden = { [verbindungen] in verbindungen.ha.verbunden || verbindungen.sq.verbunden }
+        f.netzVerbunden = { [verbindungen] in Plugins.geladen.values.contains(where: \.netzVerbunden) || verbindungen.sq.verbunden }
         // Beim ersten Start führt die Einrichtung; sonst nur, wenn ein Touchscreen da ist und nicht bedient werden kann.
         Task {
             try? await Task.sleep(for: .seconds(3))
@@ -332,7 +333,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fenster.isRestorable = false
         fenster.contentAspectRatio = NSSize(width: 8, height: 3)
         fenster.contentMinSize = NSSize(width: 960, height: 360)
-        let tastatur = Tastatur(store: store, ha: verbindungen.ha, sq: verbindungen.sq)
+        let tastatur = Tastatur(store: store, sq: verbindungen.sq)
         Plugins.schalten(store.config)
         for p in Plugins.geladen.values where store.config.aktiv(Modul(rawValue: p.kennung)) { p.appStart() }
         self.tastatur = tastatur
@@ -789,6 +790,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        for p in Plugins.geladen.values { p.appEnde() }
         touch.beenden()
     }
 

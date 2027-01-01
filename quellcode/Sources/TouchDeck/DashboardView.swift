@@ -60,7 +60,6 @@ struct DashboardView: View {
             .environment(zuweisung)
             .environment(regler)
             .environment(verbindungen.sq)
-            .environment(verbindungen.ha)
             .environment(\.moduleAus, store.config.moduleAus)
             .foregroundStyle(Theme.text)
         }
@@ -84,7 +83,7 @@ struct DashboardView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     if vollbild.aktiv && !editor.aktiv { VollbildLeiste(vollbild: vollbild) }
-                    Verbindungshinweis(config: store.config, ha: verbindungen.ha, sq: verbindungen.sq)
+                    Verbindungshinweis(config: store.config, sq: verbindungen.sq)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -116,23 +115,40 @@ struct DashboardView: View {
 struct Verbindungshinweis: View {
     @Environment(\.u) private var u
     var config: Config
-    var ha: HomeAssistant
     var sq: SQ
     /// Kurze Unterbrechungen und der Start sollen nichts aufblitzen lassen.
     @State private var sqFehlt = false
-    @State private var haFehlt = false
+    @State private var fehlen: [String: Bool] = [:]
 
     var body: some View {
         HStack(spacing: 2 * u) {
             if sqFehlt && !sq.verbunden {
                 hinweis("Mischpult nicht verbunden", sq.meldung, weg: { sqFehlt = false }) { sq.neuVerbinden() }
             }
-            if haFehlt && !ha.verbunden {
-                hinweis("Home Assistant nicht verbunden", ha.meldung, weg: { haFehlt = false }) { ha.neuVerbinden() }
+            ForEach(offen, id: \.kennung) { p in
+                if fehlen[p.kennung] == true, let h = p.hinweis {
+                    hinweis(h.titel, h.grund, weg: { fehlen[p.kennung] = false }) { h.neu() }
+                }
             }
         }
         .task(id: sq.verbunden) { await warten($sqFehlt, !sq.verbunden && !config.sqAdresse.isEmpty) }
-        .task(id: ha.verbunden) { await warten($haFehlt, !ha.verbunden && !config.haAdresse.isEmpty) }
+        .task(id: offen.map(\.kennung)) {
+            let fehlt = offen.map(\.kennung)
+            var neu = Dictionary(uniqueKeysWithValues: fehlt.map { ($0, false) })
+            fehlen = neu
+            guard !fehlt.isEmpty else { return }
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            for kennung in fehlt { neu[kennung] = true }
+            fehlen = neu
+            try? await Task.sleep(for: .seconds(12))
+            if !Task.isCancelled { fehlen = [:] }
+        }
+    }
+
+    /// Plugins, bei denen gerade etwas nicht verbunden ist.
+    private var offen: [TouchDeckPlugin] {
+        Plugins.geladen.values.filter { config.aktiv(Modul(rawValue: $0.kennung)) && $0.hinweis != nil }.sorted { $0.kennung < $1.kennung }
     }
 
     private func warten(_ fehlt: Binding<Bool>, _ ohne: Bool) async {

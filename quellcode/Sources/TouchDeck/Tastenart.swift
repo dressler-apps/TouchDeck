@@ -11,7 +11,7 @@ struct Tastenart: RawRepresentable, Hashable, Identifiable, Sendable {
     static let pause = Tastenart(rawValue: "pause")
 
     private static let eingebaut: [Tastenart: (name: String, symbol: String)] = [
-        .ha: ("Home Assistant", "house.fill"), .sq: ("SQ-Mischpult", "slider.vertical.3"), .programm: ("Programm", "app.fill"),
+        .sq: ("SQ-Mischpult", "slider.vertical.3"), .programm: ("Programm", "app.fill"),
         .datei: ("Datei oder Ordner", "doc.fill"), .adresse: ("Webseite", "globe"), .kuerzel: ("Tastenkürzel", "keyboard"),
         .text: ("Text einfügen", "text.cursor"), .mehrfach: ("Sequenz", "square.stack.3d.up.fill"),  .medien: ("Medien", "playpause.fill"), .layout: ("Layout wechseln", "rectangle.3.group.fill"),
         .ordner: ("Tastenordner", "folder.fill"), .seiteZurueck: ("Seite zurück", "chevron.left"),
@@ -22,7 +22,7 @@ struct Tastenart: RawRepresentable, Hashable, Identifiable, Sendable {
                                       "teams", "layout", "ordner", "seiteZurueck", "seiteVor", "pause"]
 
     static var allCases: [Tastenart] {
-        let fremd = Verzeichnis.tasten.map(\.typ)
+        let fremd = Verzeichnis.tasten.filter { $0.familie == nil }.map(\.typ)
         let da = Set(eingebaut.keys.map(\.rawValue)).union(fremd)
         var folge = reihenfolge
         folge.insert(contentsOf: fremd.filter { !reihenfolge.contains($0) }, at: folge.firstIndex(of: "layout")!)
@@ -40,10 +40,7 @@ struct Tastenart: RawRepresentable, Hashable, Identifiable, Sendable {
     init(rawValue: String) { self.rawValue = rawValue }
 
     init?(_ art: Taste.Art) {
-        switch art {
-        case .haGruppe, .thermostat: self = .ha
-        case .zurueck: return nil
-        default: self.init(rawValue: art.rawValue)
-        }
+        guard art != .zurueck else { return nil }
+        self.init(rawValue: Verzeichnis.taste(art.rawValue)?.art.familie ?? art.rawValue)
     }
 }

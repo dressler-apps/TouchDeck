@@ -1,6 +1,8 @@
 import Foundation
 import Testing
 @testable import TouchDeck
+@testable import HomeAssistantPlugin
+import TouchDeckKit
 @testable import MesswertePlugin
 
 @Test func websocketAdresse() {
@@ -102,4 +104,26 @@ func verbindungZumTestserver() async throws {
     c.schalten(.sq, true)
     #expect(c.moduleAus.isEmpty)
     #expect(!c.seiten[0].values.contains { $0.art == .sq })
+}
+
+@MainActor @Test func haSequenz() {
+    func s(_ id: String, _ befehl: String?) -> Taste { Taste(art: .ha, ziel: id, befehl: befehl) }
+    let pause = Taste(art: .pause, ziel: "2")
+    let ablauf = [s("switch.a", "on"), pause, s("light.c", nil), s("switch.b", "off"), s("switch.d", "on"),
+                  Taste(art: .ha, ziel: "climate.e", grad: 20), Taste(art: .programm, ziel: "/x")]
+    Plugins.anmelden(HomeAssistantErweiterung())
+    #expect(Tastatur.rueckwaerts(ablauf) == [s("switch.d", "off"), s("light.c", nil), pause, s("switch.a", "off")])
+    #expect(Sequenz.soll(ablauf.map(\.daten)) == ["switch.a": true, "switch.b": false, "switch.d": true])
+    #expect(Temperatur.naechste(20, um: 1, min: 5, max: 30, raster: 0.5) == 21)
+    #expect(Temperatur.naechste(30, um: 1, min: 5, max: 30, raster: 0.5) == 30)
+}
+
+/// Die Belegung übersteht den Weg durch die Schnittstelle, auch beim Wechsel der Art.
+@Test func haTasteDurchDieSchnittstelle() {
+    var t = Taste(art: .ha, titel: "Bad", ziel: "climate.bad", grad: 21.5, stufe: 0.5)
+    let daten = t.daten
+    t.daten = daten
+    #expect(t == Taste(art: .ha, titel: "Bad", ziel: "climate.bad", grad: 21.5, stufe: 0.5))
+    t.daten = TasteDaten(typ: "haGruppe", titel: "Gruppe", werte: ["ziele": "light.a\nlight.b"])
+    #expect(t.art == .haGruppe && t.ziele == ["light.a", "light.b"] && t.ziel == nil && t.werte == nil && t.grad == nil)
 }

@@ -7,5 +7,6 @@ let package = Package(
     name: "TouchDeckKit",
     platforms: [.macOS(.v15)],
     products: [.library(name: "TouchDeckKit", type: .dynamic, targets: ["TouchDeckKit"])],
-    targets: [.target(name: "TouchDeckKit")]
+    // Library Evolution: Ein gebautes Plugin läuft weiter, auch wenn die Schnittstelle wächst.
+    targets: [.target(name: "TouchDeckKit", swiftSettings: [.unsafeFlags(["-enable-library-evolution"])])]
 )

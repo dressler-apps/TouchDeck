@@ -142,7 +142,7 @@ private struct WetterEinstellungen: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_WetterPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_WetterPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

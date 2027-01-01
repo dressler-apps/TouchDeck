@@ -328,10 +328,7 @@ struct TasteView: View {
             } else {
                 symbol("square.stack.3d.up.fill", t.titel, Theme.pink)
             }
-        case .haGruppe: gruppe(t)
-        case .thermostat: thermostat(t)
         case .pause: symbol("pause.circle", t.titel, Theme.gedimmt)
-        case .ha: homeAssistant(t)
         case .sq: mischpult(t)
         case .layout: symbol("rectangle.3.group.fill", t.titel, t.ziel == tastatur.aktivesLayout ? Theme.gruen : Theme.blau)
         default: pluginTaste(t)
@@ -364,7 +361,9 @@ struct TasteView: View {
     /// Eine Taste, wie ihr Plugin sie beschreibt.
     @ViewBuilder private func pluginTaste(_ t: Taste) -> some View {
         let bild = Plugins.fuer(t.art)?.tasteBild(t.art.rawValue, t.daten)
-        if let foto = bild?.bild, let zeilen = bild?.zeilen, !zeilen.isEmpty {
+        if let ansicht = bild?.ansicht {
+            beschriftet(bild?.titel) { ansicht }
+        } else if let foto = bild?.bild, let zeilen = bild?.zeilen, !zeilen.isEmpty {
             Color.clear
                 .overlay(Image(nsImage: foto).resizable().scaledToFill())
                 .overlay(alignment: .bottom) {
@@ -381,70 +380,18 @@ struct TasteView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 2.6 * u))
         } else if let foto = bild?.bild {
             beschriftet(bild?.titel) { Image(nsImage: foto).resizable().scaledToFit() }
-        } else if let wert = bild?.wert {
-            standTaste(bild?.titel, bild!.symbol, bild!.farbe, wert)
+        } else if let b = bild, let wert = b.wert {
+            beschriftet(b.titel) {
+                VStack(spacing: 0.4 * u) {
+                    if !b.symbol.isEmpty { ZeichenBild(b.symbol).frame(height: b.unterzeile == nil ? 4.6 * u : 2.9 * u).foregroundStyle(b.farbe) }
+                    Text(wert).schrift(u, b.symbol.isEmpty ? 4 : b.unterzeile == nil ? 2.7 : 3.2, .heavy)
+                    if let unter = b.unterzeile { Text(unter).schrift(u, 1.5).foregroundStyle(Theme.gedimmt) }
+                }
+                .lineLimit(1).minimumScaleFactor(0.5)
+            }
         } else {
             symbol(bild?.symbol ?? "questionmark", t.titel ?? bild?.titel, bild?.farbe ?? Theme.gedimmt)
-        }
-    }
-
-    private func gruppe(_ t: Taste) -> some View {
-        let zustaende = (t.ziele ?? []).map { tastatur.ha.zustaende[$0]?.wert }
-        let an = zustaende.filter { $0 == "on" }.count
-        let bekannt = zustaende.contains { $0 == "on" || $0 == "off" }
-        return beschriftet(t.titel) {
-            VStack(spacing: 0.4 * u) {
-                ZeichenBild(an > 0 ? "lightbulb.2.fill" : "lightbulb.2").frame(height: 4.4 * u)
-                    .foregroundStyle(an > 0 ? Theme.gold : Theme.gedimmt)
-                Text(!bekannt ? "–" : an == 0 ? "aus" : an == zustaende.count ? "an" : "\(an)/\(zustaende.count)")
-                    .schrift(u, 2.4, .bold)
-            }
-        }
-    }
-
-    private func thermostat(_ t: Taste) -> some View {
-        let id = t.ziel ?? ""
-        let z = tastatur.ha.zustaende[id]
-        let soll = tastatur.solltemperatur(id)
-        let heizt = z?.wert != "off" && (soll ?? 0) > (z?.ist ?? 99) + 0.2
-        return beschriftet(t.titel) {
-            VStack(spacing: 0.3 * u) {
-                ZeichenBild(heizt ? "flame.fill" : "thermometer.medium").frame(height: 2.9 * u)
-                    .foregroundStyle(heizt ? Theme.orange : Theme.blau)
-                Text(z?.wert == "off" ? "aus" : Temperatur.text(soll) + "°").schrift(u, 3.2, .heavy)
-                Text("ist " + Temperatur.text(z?.ist) + "°").schrift(u, 1.5).foregroundStyle(Theme.gedimmt)
-            }
-            .lineLimit(1).minimumScaleFactor(0.5)
-        }
-    }
-
-    @ViewBuilder private func homeAssistant(_ t: Taste) -> some View {
-        let id = t.ziel ?? ""
-        let bereich = String(id.prefix { $0 != "." })
-        let d = tastatur.ha.zustaende[id].flatMap { HAAnzeige(id, $0, darstellung: nil) }
-        switch bereich {
-        // Szenen, Skripte und Knöpfe haben keinen Zustand, der etwas aussagt.
-        case "scene", "script", "button", "input_button":
-            let name = bereich == "scene" ? "sparkles" : bereich == "script" ? "play.rectangle.fill" : "hand.tap.fill"
-            symbol(name, t.titel, tastatur.ha.verbunden ? Theme.cyan : Theme.gedimmt)
-        default:
-            if let d, HomeAssistant.dienst(id) != nil {
-                symbol(d.symbol, t.titel, Theme.farbe(d.ton))
-                    .background(RoundedRectangle(cornerRadius: 2.6 * u).fill(Theme.farbe(d.ton).opacity(d.an ? 0.18 : 0)))
-            } else {
-                beschriftet(t.titel) {
-                    VStack(spacing: 0.4 * u) {
-                        if let d {
-                            ZeichenBild(d.symbol).frame(height: 4.4 * u).foregroundStyle(Theme.farbe(d.ton))
-                            Text(d.text).schrift(u, 2.8, .bold).lineLimit(1).minimumScaleFactor(0.5)
-                        } else {
-                            Text("–").schrift(u, 4, .bold)
-                            Text(tastatur.ha.verbunden ? "nicht verfügbar" : "nicht verbunden")
-                                .schrift(u, 1.4).foregroundStyle(Theme.gedimmt)
-                        }
-                    }
-                }
-            }
+                .background(RoundedRectangle(cornerRadius: 2.6 * u).fill((bild?.farbe ?? .clear).opacity(bild?.hervorgehoben == true ? 0.18 : 0)))
         }
     }
 

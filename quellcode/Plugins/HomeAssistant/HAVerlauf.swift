@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 /// Ein Zustand seit diesem Zeitpunkt; er gilt bis zum nächsten Punkt.
 struct HAPunkt: Equatable, Sendable {

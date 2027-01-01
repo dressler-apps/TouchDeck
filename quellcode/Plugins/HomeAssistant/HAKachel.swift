@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 /// Was eine HA-Kachel aus Zustand und Einstellung zeigt.
 struct HAAnzeige: Equatable {
@@ -92,14 +93,13 @@ struct HAAnzeige: Equatable {
 
 struct HAKachel: View {
     @Environment(\.u) private var u
-    @Environment(HomeAssistant.self) private var ha
-    @Environment(ConfigStore.self) private var store
-    var kachel: Kachel
+    var daten: KachelDaten
+    private var ha: HomeAssistant { .aktuell }
 
     var body: some View {
-        let id = kachel.entitaet ?? ""
+        let id = daten.werte["entitaet"] ?? ""
         let zustand = ha.zustaende[id]
-        let d = zustand.flatMap { HAAnzeige(id, $0, darstellung: kachel.darstellung) }
+        let d = zustand.flatMap { HAAnzeige(id, $0, darstellung: daten.darstellung) }
         Glas(ausrichtung: .center) {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
@@ -126,11 +126,8 @@ struct HAKachel: View {
             }
         }
         .task(id: ha.verbunden ? id : "") { if !ausloeser(id) { ha.verlaufHolen(id) } }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if d?.form == .schalter || ausloeser(id) { ha.ausloesen(id) }
-            else if let ziel = Oeffnen.ziel(kachel, haAdresse: store.config.haAdresse) { Oeffnen.ausfuehren(ziel) }
-        }
+        // Nur Schalter und Auslöser fangen den Tipp ab; sonst öffnet die App Home Assistant.
+        .modifier(Schalten(an: d?.form == .schalter || ausloeser(id)) { ha.ausloesen(id) })
     }
 
     private func ausloeser(_ id: String) -> Bool {
@@ -156,7 +153,7 @@ struct HAKachel: View {
     }
 
     private func titel(_ zustand: HAZustand?) -> String {
-        if let t = kachel.titel, !t.isEmpty { return t }
+        if let t = daten.titel, !t.isEmpty { return t }
         return zustand?.name ?? "HA-Wert"
     }
 
@@ -164,6 +161,15 @@ struct HAKachel: View {
         if id.isEmpty { return "nicht eingerichtet" }
         if !ha.verbunden { return "nicht verbunden" }
         return zustand == nil ? "nicht gefunden" : "nicht verfügbar"
+    }
+}
+
+private struct Schalten: ViewModifier {
+    var an: Bool
+    var tun: () -> Void
+
+    func body(content: Content) -> some View {
+        if an { content.contentShape(Rectangle()).onTapGesture(perform: tun) } else { content }
     }
 }
 

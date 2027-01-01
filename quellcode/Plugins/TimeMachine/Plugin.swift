@@ -14,7 +14,7 @@ final class TimeMachineErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_TimeMachinePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_TimeMachinePlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

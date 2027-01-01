@@ -54,7 +54,7 @@ private struct KalenderWahl: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_KalenderPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_KalenderPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

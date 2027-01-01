@@ -17,7 +17,7 @@ final class NachrichtenErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_NachrichtenPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_NachrichtenPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

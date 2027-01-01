@@ -21,6 +21,11 @@ public enum Wirt {
     public static var zuletztMerken: (_ verweise: [Zielverweis]) -> Void = { _ in }
     /// Alle Kacheln aller Layouts mit ihren Einstellungen; so weiß ein Plugin, was es sammeln muss.
     public static var kacheln: () -> [(typ: String, daten: KachelDaten)] = { [] }
+    /// Was das gezeigte Layout enthält, für „Im Layout“ in der Auswahl.
+    public static var imLayout: () -> (kacheln: [KachelDaten], tasten: [TasteDaten]) = { ([], []) }
+    /// Offener Weg zur App für alles, wofür es noch keine eigene Funktion gibt; `nil`: kennt diese Version nicht.
+    /// Bekannt: „version“ → ["version"], „oeffnen“ mit ["ziel"] (Webadresse, „app:<Kennung>“ oder Pfad).
+    public static var frage: (_ name: String, _ werte: [String: String]) -> [String: String]? = { _, _ in nil }
     /// Tastenkürzel an das vordere Programm; `false`, wenn die Freigabe fehlt oder gesperrt ist.
     public static var kuerzelSenden: (_ code: UInt16, _ flags: UInt) -> Bool = { _, _ in false }
     public static var melden: (_ text: String) -> Void = { _ in }

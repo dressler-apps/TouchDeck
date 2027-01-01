@@ -35,7 +35,7 @@ final class HalloErweiterung: TouchDeckPlugin {
 
 // Die beiden Einstiege heißen wie die Bibliothek („libHalloPlugin.dylib“ → „HalloPlugin“).
 @_cdecl("touchDeckSchnittstelle_HalloPlugin")
-public func schnittstelle() -> Int32 { 3 }
+public func schnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_HalloPlugin")
 public func erzeugen() -> UnsafeMutableRawPointer {

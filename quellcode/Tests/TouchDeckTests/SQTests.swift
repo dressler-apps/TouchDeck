@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Testing
 @testable import TouchDeck
+@testable import HomeAssistantPlugin
 @testable import MesswertePlugin
 @testable import SpotifyPlugin
 @testable import AkkuPlugin
@@ -281,15 +282,6 @@ private func testblock() -> [UInt8] {
     #expect(alt.count == 2)
 }
 
-@Test func haSequenz() {
-    func s(_ id: String, _ befehl: String?) -> Taste { Taste(art: .ha, ziel: id, befehl: befehl) }
-    let pause = Taste(art: .pause, ziel: "15")
-    let ablauf = [s("switch.a", "on"), pause, s("switch.b", "off"), s("light.c", nil), s("switch.d", "on")]
-    #expect(Sequenz.rueckwaerts(ablauf) == [s("switch.d", "off"), s("light.c", nil), pause, s("switch.a", "off")])
-    #expect(Sequenz.soll(ablauf) == ["switch.a": true, "switch.b": false, "switch.d": true])
-    #expect(Temperatur.naechste(20, um: 1, min: 5, max: 30, raster: 0.5) == 21)
-    #expect(Temperatur.naechste(30, um: 1, min: 5, max: 30, raster: 0.5) == 30)
-}
 
 @Test func monatsblattUndBesprechung() throws {
     let k = Monatsblatt.kalender

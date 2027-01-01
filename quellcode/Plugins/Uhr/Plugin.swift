@@ -14,7 +14,7 @@ final class UhrErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_UhrPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_UhrPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

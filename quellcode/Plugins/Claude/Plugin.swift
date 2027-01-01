@@ -27,7 +27,7 @@ final class ClaudeErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_ClaudePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_ClaudePlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

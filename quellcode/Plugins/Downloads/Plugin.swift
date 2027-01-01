@@ -15,7 +15,7 @@ final class DownloadsErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_DownloadsPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_DownloadsPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

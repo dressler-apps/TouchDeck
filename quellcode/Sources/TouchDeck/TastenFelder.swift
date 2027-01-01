@@ -16,25 +16,19 @@ struct TasteFelder: View {
 
     private var hatVerhalten: Bool {
         switch taste.art {
-        case .thermostat: true
-        case .ha: HomeAssistant.schaltbar.contains(bereich) || bereich == "climate"
         case .sq: taste.sq.map { $0.funktion.hatKanal } ?? false
-        default: false
+        default: pluginVerhalten != nil
         }
     }
 
-    private var bereich: String { String((taste.ziel ?? "").prefix { $0 != "." }) }
+    private var pluginDaten: Binding<TasteDaten> { Binding { taste.daten } set: { taste.daten = $0 } }
 
-    private func haName(_ id: String?) -> String { id.map { tastatur.ha.zustaende[$0]?.name ?? $0 } ?? "wählen" }
+    private var pluginVerhalten: AnyView? {
+        Plugins.fuer(taste.art)?.tasteVerhalten(taste.art.rawValue, pluginDaten).map { AnyView($0.environment(\.istSchritt, schritt)) }
+    }
 
     @ViewBuilder private var inhalt: some View {
         switch taste.art {
-        case .ha, .haGruppe, .thermostat:
-            ZielZeile(titel: taste.art == .haGruppe ? "Geräte" : "Gerät",
-                      wert: taste.art == .haGruppe ? "\(taste.ziele?.count ?? 0) gewählt" : haName(taste.ziel)) { haWaehlen() }
-            if taste.art == .haGruppe {
-                ForEach(taste.ziele ?? [], id: \.self) { Text(haName($0)).foregroundStyle(.secondary) }
-            }
         case .programm:
             ZielZeile(titel: "Programm", wert: taste.ziel.map { ($0 as NSString).lastPathComponent } ?? "wählen") {
                 uebernehmen(tastatur.programmFragen(vorher: taste.ziel))
@@ -94,7 +88,7 @@ struct TasteFelder: View {
             Text("Hier gibt es nichts zu wählen.").foregroundStyle(.secondary)
         default:
             if let p = Plugins.fuer(taste.art) {
-                p.tasteEinstellungen(taste.art.rawValue, Binding { taste.daten } set: { taste.daten = $0 })
+                p.tasteEinstellungen(taste.art.rawValue, pluginDaten).environment(\.istSchritt, schritt)
             } else {
                 Text("Das Plugin dieser Taste fehlt. Die Belegung bleibt erhalten.").foregroundStyle(.secondary)
             }
@@ -112,60 +106,12 @@ struct TasteFelder: View {
         taste = t
     }
 
-    private func haWaehlen() {
-        if schritt {
-            guard let id = tastatur.haWaehlen(taste.grad != nil ? .thermostat : taste.befehl != nil ? .schalten : .taste,
-                                              "Gerät wählen", vorher: taste.ziel.map { [$0] } ?? [])?.first else { return }
-            var neu = taste
-            neu.ziel = id
-            neu.titel = tastatur.haTitel(id)
-            taste = neu
-            return
-        }
-        let alterName = taste.ziel.map(tastatur.haTitel)
-        guard var neu = tastatur.haFragen(taste) else { return }
-        // Eigener Titel, eigenes Symbol und die Herkunft bleiben.
-        if let titel = taste.titel, titel != alterName, titel != "Gruppe" { neu.titel = titel }
-        neu.bild = taste.bild
-        (neu.zeichen, neu.zeichenfarbe) = (taste.zeichen, taste.zeichenfarbe)
-        neu.vorlage = taste.vorlage
-        if neu.art == .ha { neu.befehl = taste.befehl }
-        taste = neu
-    }
-
     @ViewBuilder private var verhalten: some View {
         switch taste.art {
-        case .thermostat:
-            Stepper("Schrittweite: \(Temperatur.text(taste.stufe ?? 1)) °C", value: Binding { taste.stufe ?? 1 } set: { taste.stufe = $0 },
-                    in: 0.5...5, step: 0.5)
-            Stepper("Beim Halten: \(Temperatur.text(taste.grad ?? 21)) °C", value: Binding { taste.grad ?? 21 } set: { taste.grad = $0 },
-                    in: 5...30, step: 0.5)
-            Text("Antippen wärmer, Doppeltipp kälter.").font(.caption).foregroundStyle(.secondary)
-        case .ha:
-            Picker("Antippen", selection: Binding {
-                taste.grad != nil ? "grad" : taste.befehl == "on" || taste.befehl == "off" ? taste.befehl! : ""
-            } set: { wahl in
-                var neu = taste
-                neu.befehl = wahl == "on" || wahl == "off" ? wahl : nil
-                neu.grad = wahl == "grad" ? neu.grad ?? 21 : nil
-                taste = neu
-            }) {
-                if bereich == "climate" {
-                    Text("Nur anzeigen").tag("")
-                    Text("Temperatur setzen").tag("grad")
-                } else {
-                    Text("Umschalten").tag("")
-                    Text("Einschalten").tag("on")
-                    Text("Ausschalten").tag("off")
-                }
-            }
-            if let grad = taste.grad {
-                Stepper("\(Temperatur.text(grad)) °C", value: Binding { taste.grad ?? 21 } set: { taste.grad = $0 }, in: 5...30, step: 0.5)
-            }
         case .sq:
             SQGestenWahl(tippen: sqFeld(\.tippen), doppelt: sqFeld(\.doppelt), halten: sqFeld(\.halten), vorgabe: taste.sq ?? SQTaste())
         default:
-            EmptyView()
+            pluginVerhalten
         }
     }
 
@@ -238,7 +184,7 @@ struct TasteFelder: View {
         ForEach(Array(schritte.enumerated()), id: \.offset) { i, s in
             HStack {
                 Button { schrittOeffnen(i) } label: {
-                    Text("\(i + 1). \(s.kurz)").lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    Text("\(i + 1). \(Plugins.fuer(s.art).map { "\($0.name): " + $0.tasteKurz(s.art.rawValue, s.daten) } ?? s.kurz)").lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 Button("Nach oben", systemImage: "arrow.up") { taste.schritte?.swapAt(i, i - 1) }.disabled(i == 0)
@@ -264,7 +210,7 @@ struct TasteFelder: View {
     }
 
     private func zeichenWaehlen() {
-        let vorschlag = [.ha, .thermostat].contains(taste.art) ? taste.ziel.flatMap { tastatur.ha.zustaende[$0]?.zeichen } : nil
+        let vorschlag = Plugins.fuer(taste.art)?.tasteZeichen(taste.art.rawValue, taste.daten)
         guard let neu = SymbolWahl.zeigen(Tastenzeichen(zeichen: taste.zeichen, farbe: taste.zeichenfarbe), vorschlag: vorschlag)
         else { return }
         var t = taste

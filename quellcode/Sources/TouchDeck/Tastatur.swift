@@ -9,7 +9,6 @@ final class Tastatur {
     private(set) var ordner: [Int] = []
     /// Pfade der laufenden Programme.
     private(set) var laufend: Set<String> = []
-    let ha: HomeAssistant
     let sq: SQ
     let ton = Ton()
     /// Offenes Fenster für EQ, Gate, Comp oder FX.
@@ -23,15 +22,11 @@ final class Tastatur {
     /// Laufende Sequenz; ein zweiter Druck auf dieselbe Taste bricht sie ab.
     private(set) var ablauf: Ablauf?
     @ObservationIgnored private var ablaufTask: Task<Void, Never>?
-    /// Zuletzt gesendete Solltemperatur, bis Home Assistant sie meldet.
-    private(set) var gesendet: [String: (grad: Double, um: Date)] = [:]
-    @ObservationIgnored private var zweiterTipp: [String: Task<Void, Never>] = [:]
 
     @ObservationIgnored let store: ConfigStore
 
-    init(store: ConfigStore, ha: HomeAssistant, sq: SQ) {
+    init(store: ConfigStore, sq: SQ) {
         self.store = store
-        self.ha = ha
         self.sq = sq
         let zentrale = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
@@ -94,9 +89,8 @@ final class Tastatur {
             blaettern(-1)
         case .mehrfach:
             sequenz(taste, rueckwaerts: false)
-        case .thermostat:
-            tippThermostat(taste)
         default:
+            if Plugins.fuer(taste.art)?.tasteDruecken(taste.art.rawValue, taste.daten) == true { return }
             Task { await ausfuehren(taste) }
         }
     }
@@ -104,13 +98,14 @@ final class Tastatur {
     // MARK: Halten
 
     func hatHalten(_ taste: Taste) -> Bool {
-        regler(taste) != nil || taste.art == .thermostat || taste.art == .mehrfach && !Sequenz.rueckwaerts(taste.schritte ?? []).allSatisfy { $0.art == .pause }
+        regler(taste) != nil || Plugins.fuer(taste.art)?.tasteHalten(taste.art.rawValue, taste.daten) != nil
+            || taste.art == .mehrfach && !Self.rueckwaerts(taste.schritte ?? []).allSatisfy { $0.art == .pause }
     }
 
     func halten(_ platz: Int) {
         guard let taste = feld[String(platz)] else { return }
         if taste.art == .mehrfach { sequenz(taste, rueckwaerts: true) }
-        if taste.art == .thermostat { temperatur(taste, um: nil) }
+        Plugins.fuer(taste.art)?.tasteHalten(taste.art.rawValue, taste.daten)?()
         if let r = regler(taste) { reglerOeffnen(r) }
     }
 
@@ -162,15 +157,17 @@ final class Tastatur {
             return
         }
         let alle = taste.schritte ?? []
-        let schritte = rueckwaerts ? Sequenz.rueckwaerts(alle) : alle
+        let schritte = rueckwaerts ? Self.rueckwaerts(alle) : alle
         guard !schritte.isEmpty else { return }
         ablauf = Ablauf(taste: taste, text: "0/\(schritte.count)")
         ablaufTask = Task {
             defer { ablauf = nil }
             var davor: Taste?
             for (i, schritt) in schritte.enumerated() {
-                // Nicht alles gleichzeitig an Home Assistant schicken.
-                if davor?.art == .ha && schritt.art == .ha { try? await Task.sleep(for: .milliseconds(450)) }
+                // Nicht alles gleichzeitig an dasselbe Gerät schicken.
+                if davor?.art == schritt.art, let abstand = Plugins.fuer(schritt.art)?.tasteAbstand, abstand > 0 {
+                    try? await Task.sleep(for: .seconds(abstand))
+                }
                 guard !Task.isCancelled else { return }
                 guard await ausfuehren(schritt) else { return await ergebnis("FEHLER") }
                 guard !Task.isCancelled else { return }
@@ -179,60 +176,33 @@ final class Tastatur {
                 if [.programm, .datei, .adresse].contains(schritt.art) { try? await Task.sleep(for: .milliseconds(900)) }
                 davor = schritt
             }
-            let soll = Sequenz.soll(schritte)
-            guard !soll.isEmpty else { return }
-            // Nachsehen, ob wirklich alles geschaltet hat; höchstens zweimal nachschicken.
-            ablauf?.text = "prüfen"
-            for runde in 0...2 {
-                try? await Task.sleep(for: .milliseconds(1500))
-                guard !Task.isCancelled else { return }
-                let offen = soll.filter { id, an in
-                    ha.zustaende[id].map { $0.wert != (an ? "on" : "off") } ?? false
-                }
-                if offen.isEmpty { return await ergebnis("OK") }
-                if runde == 2 { return await ergebnis("FEHLER") }
-                for (id, an) in offen { ha.rufen("homeassistant", an ? "turn_on" : "turn_off", [id]) }
+            let pruefungen = Plugins.geladen.values.compactMap { p in
+                let eigene = schritte.filter { Plugins.fuer($0.art) === p }.map { (typ: $0.art.rawValue, daten: $0.daten) }
+                return eigene.isEmpty ? nil : p.sequenzPruefung(eigene)
             }
+            guard !pruefungen.isEmpty else { return }
+            ablauf?.text = "prüfen"
+            var gut = true
+            for pruefen in pruefungen { gut = await pruefen() && gut }
+            guard !Task.isCancelled else { return }
+            await ergebnis(gut ? "OK" : "FEHLER")
+        }
+    }
+
+    /// Halten: von hinten nach vorn. Was sich nicht umkehren lässt, entfällt; Pausen bleiben.
+    static func rueckwaerts(_ schritte: [Taste]) -> [Taste] {
+        schritte.reversed().compactMap { s in
+            if s.art == .pause { return s }
+            guard let neu = Plugins.fuer(s.art)?.tasteRueckwaerts(s.art.rawValue, s.daten) else { return nil }
+            var t = s
+            t.daten = neu
+            return t
         }
     }
 
     private func ergebnis(_ text: String) async {
         ablauf?.text = text
         try? await Task.sleep(for: .seconds(2))
-    }
-
-    // MARK: Thermostat
-
-    /// Antippen wärmer, Doppeltipp kälter.
-    private func tippThermostat(_ taste: Taste) {
-        guard let id = taste.ziel else { return }
-        let stufe = taste.stufe ?? 1
-        if let wartend = zweiterTipp.removeValue(forKey: id) {
-            wartend.cancel()
-            temperatur(taste, um: -stufe)
-        } else {
-            zweiterTipp[id] = Task {
-                try? await Task.sleep(for: .milliseconds(280))
-                guard !Task.isCancelled else { return }
-                zweiterTipp[id] = nil
-                temperatur(taste, um: stufe)
-            }
-        }
-    }
-
-    /// Eingestellte Temperatur, inklusive der gerade gesendeten.
-    func solltemperatur(_ id: String) -> Double? {
-        if let g = gesendet[id], Date().timeIntervalSince(g.um) < 8 { return g.grad }
-        return ha.zustaende[id]?.soll
-    }
-
-    /// `um == nil`: feste Temperatur. Ohne bekannten Stand wird nichts geschrieben.
-    private func temperatur(_ taste: Taste, um: Double?) {
-        guard ha.verbunden, let id = taste.ziel, let z = ha.zustaende[id],
-              let basis = um == nil ? (taste.grad ?? 21) : solltemperatur(id) else { return }
-        let grad = Temperatur.naechste(basis, um: um ?? 0, min: z.tief ?? 5, max: z.hoch ?? 30, raster: z.raster ?? 0.5)
-        gesendet[id] = (grad, Date())
-        ha.rufen("climate", "set_temperature", [id], daten: ["temperature": grad])
     }
 
     /// `false`, wenn der Schritt nicht möglich war und eine Mehrfachaktion abbrechen soll.
@@ -267,22 +237,6 @@ final class Tastatur {
             guard darfSenden() else { return false }
             await fokusZurueck()
             await Senden.text(text)
-        case .ha:
-            guard let id = taste.ziel else { return true }
-            // Dass nichts verbunden ist, steht schon auf der Taste.
-            guard ha.verbunden else { return false }
-            if let grad = taste.grad {
-                ha.rufen("climate", "set_temperature", [id], daten: ["temperature": grad])
-            } else if let befehl = taste.befehl, HomeAssistant.schaltbar.contains(String(id.prefix { $0 != "." })) {
-                ha.rufen("homeassistant", befehl == "on" ? "turn_on" : befehl == "off" ? "turn_off" : "toggle", [id])
-            } else {
-                ha.ausloesen(id)
-            }
-        case .haGruppe:
-            guard ha.verbunden, let ids = taste.ziele else { return false }
-            // Ist eines an, geht alles aus, sonst alles an.
-            let an = ids.contains { ha.zustaende[$0]?.wert == "on" }
-            ha.rufen("homeassistant", an ? "turn_off" : "turn_on", ids)
         case .sq:
             guard let t = taste.sq.map(sq.aufgeloest) else { return true }
             // Dass nichts verbunden ist, steht schon auf der Taste.
@@ -309,7 +263,7 @@ final class Tastatur {
             store.aendern { $0.aktivesLayout = id }
         case .pause:
             try? await Task.sleep(for: .seconds(min(max(Double(taste.ziel ?? "") ?? 1, 0), 60)))
-        case .ordner, .zurueck, .seiteVor, .seiteZurueck, .mehrfach, .thermostat:
+        case .ordner, .zurueck, .seiteVor, .seiteZurueck, .mehrfach:
             break
         default:
             guard let p = Plugins.fuer(taste.art) else { melden("Das Plugin dieser Taste fehlt."); return false }
@@ -416,7 +370,6 @@ final class Tastatur {
            !Dialog.fragen("Der Inhalt von „\(alt.titel ?? "Taste")“ geht dabei verloren.", knopf: "Ersetzen") { return nil }
         let neu: Taste?
         switch art {
-        case .ha: neu = haFragen(alt)
         case .programm: neu = programmFragen(vorher: alt?.ziel)
         case .datei: neu = dateiFragen()
         case .sq:
@@ -438,10 +391,12 @@ final class Tastatur {
         case .seiteVor: neu = Taste(art: .seiteVor)
         case .pause: neu = Taste(art: .pause, ziel: "1")
         default:
-            let art = Taste.Art(rawValue: art.rawValue)
-            guard let p = Plugins.fuer(art) else { return nil }
-            var t = Taste(art: art)
-            t.daten = p.tasteNeu(art.rawValue)
+            // Die bisherige Belegung sieht nur das Plugin, dem sie gehört.
+            let eigene = alt.flatMap { Tastenart($0.art) == art ? $0 : nil }
+            guard let p = Plugins.fuer(Taste.Art(rawValue: art.rawValue)),
+                  let daten = p.tasteFragen(art.rawValue, alt: eigene?.daten, schritt: schritt) else { return nil }
+            var t = eigene ?? Taste(art: Taste.Art(rawValue: art.rawValue))
+            t.daten = daten
             neu = t
         }
         guard var t = neu else { return nil }
@@ -453,37 +408,6 @@ final class Tastatur {
             if alt.art == t.art, let titel = alt.titel { t.titel = titel }
         }
         return t
-    }
-
-    /// Home-Assistant-Geräte, die dieses Layout schon zeigt.
-    var haImLayout: Set<String> { store.gezeigt.haZiele }
-
-    /// Die gemeinsame Auswahl; `nil`: abgebrochen.
-    func haWaehlen(_ verwendung: HAVerwendung, _ titel: String, vorher: [String] = [], mehrfach: Bool = false,
-                   auchMehrere: Bool = false) -> [String]? {
-        let ha = ha, imLayout = haImLayout
-        return ZielWahl.waehlen(vorher: vorher, mehrfach: mehrfach,
-                                mehrere: auchMehrere ? { Zielquellen.ha(ha, .gruppe, titel: titel, imLayout: imLayout) } : nil) {
-            Zielquellen.ha(ha, verwendung, titel: titel, imLayout: imLayout)
-        }
-    }
-
-    /// Titel ohne den Raum, den man ohnehin kennt.
-    func haTitel(_ id: String) -> String {
-        let raum = ha.verzeichnis.raum(id).flatMap { ha.verzeichnis.raeume[$0]?.name }
-        return Zielquellen.kurzName(ha.zustaende[id]?.name ?? id, raum: raum)
-    }
-
-    /// Eine Auswahl für alles: aus Thermostat wird die Thermostat-Taste, aus mehreren Geräten eine Gruppe.
-    func haFragen(_ alt: Taste? = nil) -> Taste? {
-        let vorher = alt?.ziele ?? alt.flatMap { $0.art == .ha || $0.art == .thermostat ? $0.ziel : nil }.map { [$0] } ?? []
-        guard let ids = haWaehlen(.taste, "Home Assistant wählen", vorher: vorher, mehrfach: alt?.art == .haGruppe, auchMehrere: true),
-              let id = ids.first else { return nil }
-        if ids.count > 1 { return Taste(art: .haGruppe, titel: alt?.art == .haGruppe ? alt?.titel : "Gruppe", ziele: ids) }
-        if id.hasPrefix("climate.") {
-            return Taste(art: .thermostat, titel: haTitel(id), ziel: id, grad: alt?.grad ?? 21, stufe: alt?.stufe ?? 1)
-        }
-        return Taste(art: .ha, titel: haTitel(id), ziel: id)
     }
 
     /// Belegt den Platz nur, wenn die Auswahl nicht abgebrochen wurde.
@@ -514,4 +438,10 @@ final class Tastatur {
     private func vorn(_ fenster: NSWindow) { Dialog.vorn(fenster) }
     private func bestaetigen(_ frage: String) -> Bool { Dialog.bestaetigen(frage) }
     private func melden(_ text: String) { Dialog.melden(text) }
+}
+
+/// Stand einer laufenden Sequenz, für die Anzeige auf der Taste.
+struct Ablauf: Equatable {
+    var taste: Taste
+    var text: String
 }

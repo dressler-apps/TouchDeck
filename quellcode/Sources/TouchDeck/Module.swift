@@ -6,11 +6,10 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
     let rawValue: String
     var id: String { rawValue }
 
-    static let homeAssistant = Modul(rawValue: "homeAssistant"), sq = Modul(rawValue: "sq")
+    static let sq = Modul(rawValue: "sq")
 
     private static let eingebaut: [Modul: String] = [
-        .homeAssistant: "Home Assistant", .sq: "Mischpult Allen & Heath SQ",
-       
+        .sq: "Mischpult Allen & Heath SQ",
     ]
 
     /// Alle Funktionen, in Einstellungen und Menü „+ Neu“ alphabetisch nach ihrem Namen.
@@ -34,18 +33,13 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
     init(rawValue: String) { self.rawValue = rawValue }
 
     init?(_ kachel: Kachel.Typ) {
-        switch kachel {
-        case .haWert: self = .homeAssistant
-        default:
-            if kachel.brauchtPult { self = .sq }
-            else if let kennung = Verzeichnis.modul(kachel) { self.init(rawValue: kennung) }
-            else { return nil }
-        }
+        if kachel.brauchtPult { self = .sq }
+        else if let kennung = Verzeichnis.modul(kachel) { self.init(rawValue: kennung) }
+        else { return nil }
     }
 
     init?(_ art: Tastenart) {
         switch art {
-        case .ha: self = .homeAssistant
         case .sq: self = .sq
         default:
             guard let kennung = Verzeichnis.taste(art.rawValue)?.modul else { return nil }

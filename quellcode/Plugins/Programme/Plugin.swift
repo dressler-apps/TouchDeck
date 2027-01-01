@@ -14,7 +14,7 @@ final class ProgrammeErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_ProgrammePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_ProgrammePlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

@@ -320,22 +320,6 @@ struct SQRegler: Codable, Equatable {
     var paar: Int? { zweiter.flatMap { art != .lr && $0 != nummer && (1...art.anzahl).contains($0) ? $0 : nil } }
 }
 
-extension Layout {
-    /// Alle Home-Assistant-Geräte, die Module und Tasten dieses Layouts zeigen.
-    var haZiele: Set<String> {
-        var ids = Set(kacheln.compactMap(\.entitaet))
-        func sammeln(_ t: Taste) {
-            if t.art == .ha || t.art == .thermostat, let id = t.ziel { ids.insert(id) }
-            ids.formUnion(t.ziele ?? [])
-            t.tasten?.values.forEach(sammeln)
-            t.schritte?.forEach(sammeln)
-        }
-        tasten?.forEach { $0.values.forEach(sammeln) }
-        kacheln.compactMap(\.taste).forEach(sammeln)
-        return ids
-    }
-}
-
 extension SQRegler {
     /// Die gezeigten Mix- und Layer-Tasten; `belegt` sind die FX-Plätze mit einem Effekt.
     func ansichtTasten(belegt: [Int]) -> [SQAnsichtTaste] {

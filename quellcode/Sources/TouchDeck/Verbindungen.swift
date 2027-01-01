@@ -3,10 +3,9 @@ import Network
 import Observation
 import TouchDeckKit
 
-/// Hält Home Assistant und Mischpult verbunden und gibt den Plugins ihren Takt.
+/// Hält das Mischpult verbunden und gibt den Plugins ihren Takt.
 @MainActor @Observable
 final class Verbindungen {
-    let ha = HomeAssistant()
     let sq = SQ()
 
     @ObservationIgnored private let store: ConfigStore
@@ -24,7 +23,7 @@ final class Verbindungen {
     private func verbindungenHalten() {
         // Gedrosselt käme das Lebenszeichen ans Pult zu spät, es trennt nach rund 6 s.
         wach = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
-                                                     reason: "Verbindung zu Mischpult und Home Assistant halten")
+                                                     reason: "Verbindungen zu Geräten halten")
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(3))
@@ -43,7 +42,7 @@ final class Verbindungen {
     }
 
     private func neuVerbinden() {
-        ha.neuVerbinden()
+        for p in Plugins.geladen.values { p.neuVerbinden() }
         sq.neuVerbinden()
     }
 
@@ -52,7 +51,7 @@ final class Verbindungen {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.pluginTakt()
-                self?.haPruefen()
+                self?.sqPruefen()
             }
         }
         timer?.tolerance = 0.1
@@ -62,8 +61,7 @@ final class Verbindungen {
         Plugins.takt(Set(store.config.moeglicheKacheln.filter { store.config.angebot($0.typ) }.map(\.typ.rawValue)))
     }
 
-    private func haPruefen() {
-        ha.pruefen(store.config.aktiv(.homeAssistant) ? store.config.haAdresse : "")
+    private func sqPruefen() {
         sq.pruefen(store.config.aktiv(.sq) ? store.config.sqAdresse : "")
     }
 }

@@ -52,7 +52,7 @@ private struct AbfahrtenEinstellungen: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_AbfahrtenPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_AbfahrtenPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

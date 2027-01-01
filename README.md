@@ -2,7 +2,7 @@
 
 Programm für den Mac: ein Dashboard mit Tastenfeld für ein kleines Touch-Display oder jeden Monitor – zeigt Auslastung, Wetter, Termine und Smart-Home-Werte und startet per Taste Programme, Musik und das Mischpult Allen & Heath SQ.
 
-## Download – Version 4.01 vom 01.01.2027
+## Download – Version 4.03 vom 01.01.2027
 
 **[⬇ TouchDeck-Mac.zip](https://github.com/dressler-apps/TouchDeck/releases/latest/download/TouchDeck-Mac.zip)** – Mac mit Apple-Chip, macOS 15 oder neuer
 

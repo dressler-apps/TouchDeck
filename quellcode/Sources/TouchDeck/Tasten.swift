@@ -59,9 +59,6 @@ struct Taste: Codable, Equatable {
         case .kuerzel: "Tastenkürzel: \(kuerzel?.name ?? "?")"
         case .text: "Text: \((ziel ?? "").replacingOccurrences(of: "\n", with: " ↩ "))"
         case .pause: "Pause: \(ziel ?? "1") s"
-        case .ha:
-            if let grad { "\(titel ?? ziel ?? "?"): \(Temperatur.text(grad)) °C" }
-            else { "\(titel ?? ziel ?? "?"): \(befehl == "on" ? "an" : befehl == "off" ? "aus" : "umschalten / auslösen")" }
         case .sq: "SQ: \(sq?.kurz ?? "?")"
         case .layout: "Layout: \(titel ?? "?")"
         default:

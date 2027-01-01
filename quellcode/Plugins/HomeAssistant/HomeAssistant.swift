@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Security
+import TouchDeckKit
 
 /// Zugriffstoken in einer eigenen Datei, die nur das eigene Benutzerkonto lesen darf; es steht nie in config.json
 /// und kommt damit auch nicht in eine Sicherung.
@@ -167,6 +168,8 @@ struct HAZustand: Equatable, Sendable {
 /// Verbindung über die WebSocket-API: anmelden, alle Zustände holen, Änderungen abonnieren.
 @MainActor @Observable
 final class HomeAssistant {
+    static let aktuell = HomeAssistant()
+
     private(set) var zustaende: [String: HAZustand] = [:]
     private(set) var verbunden = false
     /// Räume, Etagen und Geräte für die Auswahl.

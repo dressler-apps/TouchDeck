@@ -22,7 +22,7 @@ final class FritzboxErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_FritzboxPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_FritzboxPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

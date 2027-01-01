@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 swift build -c release
+# Gebaute Plugins müssen weiterlaufen.
+tools/abi.sh
 APP=build/TouchDeck.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
@@ -54,8 +56,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>com.haukedressler.touchdeck</string>
   <key>CFBundleExecutable</key><string>TouchDeck</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>4.01</string>
-  <key>CFBundleVersion</key><string>401</string>
+  <key>CFBundleShortVersionString</key><string>4.03</string>
+  <key>CFBundleVersion</key><string>403</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSLocalNetworkUsageDescription</key><string>TouchDeck liest Werte aus Home Assistant und der FRITZ!Box, schaltet Geräte im Heimnetz und steuert das Mischpult.</string>

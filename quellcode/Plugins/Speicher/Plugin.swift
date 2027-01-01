@@ -22,7 +22,7 @@ final class SpeicherErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_SpeicherPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_SpeicherPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

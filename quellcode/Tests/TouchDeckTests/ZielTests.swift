@@ -1,6 +1,8 @@
 import Foundation
 import Testing
 @testable import TouchDeck
+@testable import HomeAssistantPlugin
+import TouchDeckKit
 
 private func verzeichnis() -> HAVerzeichnis {
     var v = HAVerzeichnis()
@@ -17,7 +19,7 @@ private func verzeichnis() -> HAVerzeichnis {
     let zustaende = Dictionary(uniqueKeysWithValues: ["light.decke", "switch.radio", "sensor.signal", "light.alt", "lock.tuer"].map {
         ($0, HAZustand(wert: "off", name: $0 == "light.decke" ? "Küche Decke" : $0))
     })
-    let l = Zielquellen.ha(zustaende: zustaende, verzeichnis: verzeichnis(), verwendung: .taste, titel: "", imLayout: [])
+    let l = HAZiele.ha(zustaende: zustaende, verzeichnis: verzeichnis(), verwendung: .taste, titel: "", imLayout: [])
     func ziel(_ id: String) -> Ziel? { l.ziele.first { $0.id == id } }
     #expect(ziel("light.decke")?.unter == "Küche" && ziel("switch.radio")?.unter == "Büro" && ziel("lock.tuer")?.ort == "ohne")
     #expect(ziel("sensor.signal")?.verborgen == true && ziel("light.alt")?.verborgen == true)
@@ -27,9 +29,9 @@ private func verzeichnis() -> HAVerzeichnis {
     #expect(treffer.ziele.map(\.id) == ["light.decke"])
     let alle = l.gefiltert("", ort: Zielliste.alle, favoriten: [], zuletzt: [], verborgene: false)
     #expect(alle.fehlen == 2 && alle.ziele.count == 3)
-    let gruppe = Zielquellen.ha(zustaende: zustaende, verzeichnis: verzeichnis(), verwendung: .gruppe, titel: "", imLayout: [])
+    let gruppe = HAZiele.ha(zustaende: zustaende, verzeichnis: verzeichnis(), verwendung: .gruppe, titel: "", imLayout: [])
     #expect(Set(gruppe.ziele.map(\.id)) == ["light.decke", "switch.radio", "light.alt"])
-    #expect(Zielquellen.kurzName("Küche Decke", raum: "Küche") == "Decke" && Zielquellen.kurzName("Küche", raum: "Küche") == "Küche")
+    #expect(HAZiele.kurzName("Küche Decke", raum: "Küche") == "Decke" && HAZiele.kurzName("Küche", raum: "Küche") == "Küche")
 }
 
 /// Eine Datei im alten Aufbau lädt unverändert und bleibt als Kopie erhalten.

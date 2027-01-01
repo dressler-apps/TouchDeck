@@ -1,4 +1,5 @@
 import Foundation
+import TouchDeckKit
 
 /// Räume, Etagen und Geräte aus Home Assistant; nur zum Ordnen der Auswahl.
 struct HAVerzeichnis: Equatable, Sendable {

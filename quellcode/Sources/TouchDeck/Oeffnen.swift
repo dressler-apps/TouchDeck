@@ -4,23 +4,14 @@ import SwiftUI
 /// Was ein Antippen öffnet, wenn eine Kachel selbst nichts damit anfängt. Ein Ziel ist eine Web- oder
 /// Systemadresse, „app:<Kennung>“ oder der Pfad zu einer App, einer Datei oder einem Ordner.
 enum Oeffnen {
-    @MainActor static func standard(_ kachel: Kachel, haAdresse: String) -> String? {
-        switch kachel.typ {
-        case .haWert: haSeite(haAdresse)
-        // Alle übrigen eingebauten reagieren selbst auf Antippen.
-        default: Plugins.fuer(kachel.typ)?.ziel(kachel.typ.rawValue)
-        }
-    }
-
-    static func haSeite(_ adresse: String) -> String? {
-        let t = adresse.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty else { return nil }
-        return t.contains("://") ? t : "http://" + t
+    @MainActor static func standard(_ kachel: Kachel) -> String? {
+        // Alle eingebauten reagieren selbst auf Antippen.
+        Plugins.fuer(kachel.typ)?.ziel(kachel.typ.rawValue)
     }
 
     /// Eigene Wahl der Kachel vor dem Standard; leer heißt: nichts öffnen.
-    @MainActor static func ziel(_ kachel: Kachel, haAdresse: String) -> String? {
-        guard let eigenes = kachel.oeffnet else { return standard(kachel, haAdresse: haAdresse) }
+    @MainActor static func ziel(_ kachel: Kachel) -> String? {
+        guard let eigenes = kachel.oeffnet else { return standard(kachel) }
         return eigenes.isEmpty ? nil : eigenes
     }
 
@@ -53,7 +44,7 @@ struct Antippen: ViewModifier {
     var kachel: Kachel
 
     func body(content: Content) -> some View {
-        if let ziel = Oeffnen.ziel(kachel, haAdresse: store.config.haAdresse) {
+        if let ziel = Oeffnen.ziel(kachel) {
             content.contentShape(Rectangle()).onTapGesture { Oeffnen.ausfuehren(ziel) }
         } else {
             content

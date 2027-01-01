@@ -15,7 +15,7 @@ import Testing
     }
     let messwerte = Verbindungen(store: store)
     let ansicht = NSHostingView(rootView: DashboardView(store: store, verbindungen: messwerte, 
-                                                        tastatur: Tastatur(store: store, ha: messwerte.ha, sq: messwerte.sq),
+                                                        tastatur: Tastatur(store: store, sq: messwerte.sq),
                                                         editor: LayoutEditor(store: store), standbild: true))
     let fenster = NSWindow(contentRect: NSRect(x: -5000, y: -5000, width: 1520, height: 570), styleMask: [.borderless], backing: .buffered, defer: false)
     fenster.contentView = ansicht

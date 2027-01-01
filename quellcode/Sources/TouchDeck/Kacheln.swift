@@ -20,7 +20,6 @@ struct KachelView: View {
         switch kachel.typ {
         case .tasten: TastenfeldView(kachel: kachel)
         case .einzeltaste: EinzeltasteView()
-        case .haWert: HAKachel(kachel: kachel)
         case .sqFader: FaderKachel(kachel: kachel)
         case .sqBridge: MeterbridgeKachel(kachel: kachel)
         case .sqAnsicht: AnsichtKachel(kachel: kachel)

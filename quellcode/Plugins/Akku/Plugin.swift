@@ -11,7 +11,7 @@ final class AkkuErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_AkkuPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 4 }
+public func touchDeckSchnittstelle() -> Int32 { 6 }
 
 @MainActor @_cdecl("touchDeck_AkkuPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

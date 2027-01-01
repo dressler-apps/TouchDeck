@@ -37,7 +37,7 @@ private let zwei = Layout(name: "A", bausteine: [Baustein(x: 0, y: 0, w: 4, h: 5
     editor.seiteKopieren()
     editor.seiteLeer()
     #expect(editor.seitenzahl == 3 && editor.seite == 2 && store.config.layout.bausteine.isEmpty)
-    let tastatur = Tastatur(store: store, ha: HomeAssistant(), sq: SQ())
+    let tastatur = Tastatur(store: store, sq: SQ())
     tastatur.blaettern(1)
     #expect(tastatur.seite == 0 && store.config.layout.bausteine == anfang.bausteine)
     tastatur.blaettern(-1)
@@ -91,7 +91,7 @@ private let zwei = Layout(name: "A", bausteine: [Baustein(x: 0, y: 0, w: 4, h: 5
     store.aendern { c in
         c.layoutAendern { $0.bausteine = [Baustein(x: 0, y: 0, w: 3, h: 4, kachel: Kachel(typ: .einzeltaste))] }
     }
-    let tastatur = Tastatur(store: store, ha: HomeAssistant(), sq: SQ())
+    let tastatur = Tastatur(store: store, sq: SQ())
     let platz = try #require(tastatur.einzelPlatz(store.gezeigt.bausteine[0].id))
     var taste = Taste(art: .adresse)
     taste.titel = "Web"

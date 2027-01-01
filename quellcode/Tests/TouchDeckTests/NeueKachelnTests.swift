@@ -4,6 +4,7 @@ import Testing
 @testable import SynologyPlugin
 @testable import DevonthinkPlugin
 @testable import TouchDeck
+@testable import HomeAssistantPlugin
 @testable import SpotifyPlugin
 @testable import WetterPlugin
 @testable import ZwischenablagePlugin
@@ -273,15 +274,15 @@ import Testing
 @MainActor
 @Test func antippenOeffnetPassendes() throws {
     anmelden()
-    #expect(Oeffnen.ziel(Kachel(typ: "claude"), haAdresse: "") == "app:com.anthropic.claudefordesktop")
-    #expect(Oeffnen.ziel(Kachel(typ: .haWert), haAdresse: "ha.local:8123") == "http://ha.local:8123")
-    #expect(Oeffnen.ziel(Kachel(typ: .haWert), haAdresse: "") == nil && Oeffnen.ziel(Kachel(typ: .tasten), haAdresse: "x") == nil)
+    #expect(Oeffnen.ziel(Kachel(typ: "claude")) == "app:com.anthropic.claudefordesktop")
+    #expect(HomeAssistantErweiterung.seite("ha.local:8123") == "http://ha.local:8123")
+    #expect(HomeAssistantErweiterung.seite("") == nil && Oeffnen.ziel(Kachel(typ: .tasten)) == nil)
     var k = Kachel(typ: .wetter)
     k.oeffnet = ""
-    #expect(Oeffnen.ziel(k, haAdresse: "") == nil)
+    #expect(Oeffnen.ziel(k) == nil)
     k.oeffnet = "https://example.org"
     let gelesen = try JSONDecoder().decode(Kachel.self, from: JSONEncoder().encode(k))
-    #expect(Oeffnen.ziel(gelesen, haAdresse: "") == "https://example.org" && Oeffnen.name("https://example.org/a") == "example.org")
+    #expect(Oeffnen.ziel(gelesen) == "https://example.org" && Oeffnen.name("https://example.org/a") == "example.org")
 }
 
 @Test func timeMachineFehler() {
@@ -337,4 +338,12 @@ import Testing
 @MainActor private func anmelden() {
     Plugins.anmelden(ClaudeErweiterung())
     Plugins.anmelden(SynologyErweiterung())
+}
+
+/// Die Adresse früherer Versionen wandert zum Plugin.
+@Test func haAdresseZiehtUm() throws {
+    var alt = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(Config.standard)) as? [String: Any])
+    alt["haAdresse"] = "ha.local:8123"
+    let c = try JSONDecoder().decode(Config.self, from: JSONSerialization.data(withJSONObject: alt))
+    #expect(c.pluginWerte["homeAssistant"]?["adresse"] == "ha.local:8123")
 }
