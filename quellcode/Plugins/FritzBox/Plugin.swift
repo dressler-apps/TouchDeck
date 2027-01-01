@@ -1,0 +1,27 @@
+import SwiftUI
+import TouchDeckKit
+
+final class FritzboxErweiterung: TouchDeckPlugin {
+    override var kennung: String { "fritzbox" }
+    override var name: String { "FRITZ!Box (Internetverbindung)" }
+    override var kacheln: [KachelArt] { [KachelArt(typ: "fritzbox", name: "FRITZ!Box", breite: 8, hoehe: 8)] }
+    override var freigaben: Set<String> { ["netz"] }
+
+    override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
+        AnyView(FritzKachel(daten: daten, kanal: FritzDienst.aktuell.kanal))
+    }
+
+    override func ziel(_ typ: String) -> String? { FritzAdresse.oberflaeche(FritzDienst.aktuell.zustand.adresse) }
+    override var einstellungenSymbol: String? { "wifi.router" }
+    override func einstellungen() -> AnyView { AnyView(FritzEinstellungen(kanal: FritzDienst.aktuell.kanal)) }
+    override var status: String { FritzDienst.aktuell.zustand.adresse }
+    override func einmalLaden() async { await FritzDienst.aktuell.abfragen() }
+}
+
+@_cdecl("touchDeckSchnittstelle_FritzboxPlugin")
+public func touchDeckSchnittstelle() -> Int32 { 2 }
+
+@MainActor @_cdecl("touchDeck_FritzboxPlugin")
+public func touchDeckPlugin() -> UnsafeMutableRawPointer {
+    Unmanaged.passRetained(FritzboxErweiterung()).toOpaque()
+}
