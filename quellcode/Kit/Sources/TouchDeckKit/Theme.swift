@@ -43,6 +43,8 @@ public extension Color {
 public extension EnvironmentValues {
     /// 1 % der Fensterhöhe. Alle Maße sind Vielfache davon.
     @Entry var u: CGFloat = 7.2
+    /// Maß für Ecken und Ränder der Kachel, wenn `u` darin für größere Schrift angehoben ist.
+    @Entry var rahmenmass: CGFloat?
 }
 
 public extension View {
@@ -65,11 +67,25 @@ public struct Glas<Inhalt: View>: View {
     }
 
     public var body: some View {
-        inhalt
-            .padding(.horizontal, waagerecht * u)
-            .padding(.vertical, senkrecht * u)
+        inhalt.modifier(Glasrahmen(waagerecht: waagerecht, senkrecht: senkrecht, ausrichtung: ausrichtung))
+    }
+}
+
+/// Eigener Typ statt eines weiteren Felds in `Glas`: Dessen Aufbau steckt in schon gebauten Plugins.
+private struct Glasrahmen: ViewModifier {
+    @Environment(\.u) private var u
+    @Environment(\.rahmenmass) private var rahmenmass
+    var waagerecht: CGFloat
+    var senkrecht: CGFloat
+    var ausrichtung: Alignment
+
+    func body(content: Content) -> some View {
+        let mass = rahmenmass ?? u
+        content
+            .padding(.horizontal, waagerecht * mass)
+            .padding(.vertical, senkrecht * mass)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: ausrichtung)
-            .background(Erhaben(radius: 2.6, farbe: Color(hex: 0x18213A)))
+            .background(Erhaben(radius: 2.6, farbe: Color(hex: 0x18213A)).environment(\.u, mass))
     }
 }
 

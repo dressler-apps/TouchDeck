@@ -371,7 +371,7 @@ struct PluginKachel: View {
 
     var body: some View {
         if let p = Plugins.fuer(kachel.typ) {
-            p.kachel(kachel.typ.rawValue, kachel.daten)
+            p.kachel(kachel.typ.rawValue, kachel.daten).modifier(Kachelschrift(typ: kachel.typ.rawValue))
         } else {
             PluginFehlt(name: kachel.typ.rawValue)
         }
