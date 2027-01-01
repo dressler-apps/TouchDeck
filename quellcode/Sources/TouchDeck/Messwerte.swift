@@ -48,7 +48,6 @@ final class Messwerte {
 
     let wetter = Wetterdienst()
     let ha = HomeAssistant()
-    let kalender = Kalender()
     let sq = SQ()
 
     @ObservationIgnored private let store: ConfigStore

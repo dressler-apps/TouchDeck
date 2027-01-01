@@ -8,8 +8,7 @@ enum Oeffnen {
         switch kachel.typ {
         case .sensor, .programme: "app:com.apple.ActivityMonitor"
         case .laufwerke: "app:com.apple.DiskUtility"
-        case .uhr, .timer: "app:com.apple.clock"
-        case .kalender, .termin, .countdown: "app:com.apple.iCal"
+        case .uhr: "app:com.apple.clock"
         case .akku: "x-apple.systempreferences:com.apple.BluetoothSettings"
         case .ton: "x-apple.systempreferences:com.apple.Sound-Settings.extension"
         case .timemachine: "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension"
@@ -17,7 +16,6 @@ enum Oeffnen {
         case .wetter: "https://www.wetteronline.de"
         case .regenradar: "https://www.wetteronline.de/regenradar"
         case .luft: "https://www.wetteronline.de/pollen"
-        case .abfahrten: "https://www.bahn.de"
         case .haWert: haSeite(haAdresse)
         // Alle übrigen eingebauten reagieren selbst auf Antippen.
         default: Plugins.fuer(kachel.typ)?.ziel(kachel.typ.rawValue)

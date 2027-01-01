@@ -2,7 +2,6 @@ import SwiftUI
 
 extension EnvironmentValues {
     /// Kennung des Bausteins, in dem eine Ansicht liegt.
-    @Entry var bausteinID = ""
 }
 
 struct KachelView: View {
@@ -22,21 +21,16 @@ struct KachelView: View {
         case .sensor: SensorKachel(kachel: kachel)
         case .laufwerke: LaufwerkeKachel(kachel: kachel)
         case .wetter: WetterKachel(allgemein: kachel.darstellung == "allgemein")
-        case .termin: TerminKachel(kachel: kachel)
-        case .kalender: KalenderKachel(kachel: kachel)
         case .tasten: TastenfeldView(kachel: kachel)
         case .einzeltaste: EinzeltasteView()
         case .akku: AkkuKachel(kachel: kachel)
         case .ton: TonKachel(kachel: kachel)
-        case .timer: TimerKachel(kachel: kachel)
-        case .countdown: CountdownKachel(kachel: kachel)
         case .zwischenablage: ZwischenablageKachel(kachel: kachel)
         case .programme: ProgrammeKachel(kachel: kachel)
         case .timemachine: TimeMachineKachel(kachel: kachel)
         case .downloads: DownloadsKachel(kachel: kachel)
         case .regenradar: RegenradarKachel(kachel: kachel)
         case .luft: LuftKachel(kachel: kachel)
-        case .abfahrten: AbfahrtenKachel(kachel: kachel)
         case .spotify: SpotifyKachel(kachel: kachel)
         case .haWert: HAKachel(kachel: kachel)
         case .uhr: UhrKachel(kachel: kachel)

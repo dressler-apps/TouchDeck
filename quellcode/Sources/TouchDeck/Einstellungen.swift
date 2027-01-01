@@ -11,10 +11,11 @@ struct AppPanel: View {
     @Environment(ConfigStore.self) private var store
     @State private var autostart = false
     @State var seite = Seite.uebersicht
+    /// Das aufgeklappte Plugin auf der Seite „Plugins“.
+    @State var offen: String?
 
     enum Seite: Hashable {
-        case uebersicht, bildschirm, allgemein, wetter, homeAssistant, sq, spotify, bibliothek, sicherung, plugins
-        case plugin(String)
+        case uebersicht, bildschirm, allgemein, wetter, bibliothek, sicherung, plugins
 
         var titel: String {
             switch self {
@@ -22,22 +23,13 @@ struct AppPanel: View {
             case .bildschirm: "Bildschirm"
             case .allgemein: "Allgemein"
             case .wetter: "Wetter"
-            case .homeAssistant: "Home Assistant"
-            case .sq: "SQ-Mischpult"
-            case .spotify: "Spotify"
-            case let .plugin(kennung): Modul(rawValue: kennung).name
-            case .plugins: "Plugins"
             case .bibliothek: "Bibliothek und Layouts"
             case .sicherung: "Sicherung"
+            case .plugins: "Plugins"
             }
         }
 
-        var zurueck: Seite {
-            switch self {
-            case .homeAssistant, .sq, .spotify, .plugin: .plugins
-            default: .uebersicht
-            }
-        }
+        var zurueck: Seite { .uebersicht }
     }
 
     var body: some View {
@@ -70,10 +62,6 @@ struct AppPanel: View {
         case .bildschirm: BildschirmWahl(store: store, touch: TouchEingabe.aktuell)
         case .allgemein: allgemein
         case .wetter: wetter
-        case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
-        case .sq: SQVerbindung(store: store, sq: messwerte.sq)
-        case .spotify: SpotifyVerbindung(store: store)
-        case let .plugin(kennung): Plugins[kennung]?.einstellungen()
         case .bibliothek: bibliothek
         case .sicherung: sicherung
         case .plugins:
@@ -147,25 +135,76 @@ struct AppPanel: View {
         }
     }
 
-    /// Je Plugin ein Schalter; was einzurichten ist, steht direkt darunter.
-    private var pluginSchalter: some View {
-        ForEach(Modul.allCases) { modul in
+    /// Eine eingeklappte Liste aller Plugins. Das aufgeklappte zeigt darunter seine Einstellungen;
+    /// die Liste wird dafür an dieser Stelle geteilt, weil sich Abschnitte nicht schachteln lassen.
+    @ViewBuilder private var pluginSchalter: some View {
+        let alle = Modul.allCases
+        let teilung = alle.firstIndex { $0.rawValue == offen }.map { $0 + 1 } ?? alle.count
+        Section {
+            ForEach(alle.prefix(teilung)) { pluginZeile($0) }
+        }
+        if teilung > 0, let modul = alle.prefix(teilung).last, modul.rawValue == offen {
+            pluginEinstellungen(modul)
+        }
+        if teilung < alle.count {
             Section {
-                Toggle(isOn: Binding { store.config.aktiv(modul) } set: { an in
-                    store.aendern { $0.schalten(modul, an) }
-                }) {
-                    Text(modul.name)
-                    if let v = Plugins.version(kennung: modul.rawValue) { Text("Version " + v) }
+                ForEach(alle.dropFirst(teilung)) { pluginZeile($0) }
+            }
+        }
+    }
+
+    private func pluginZeile(_ modul: Modul) -> some View {
+        HStack(spacing: 8) {
+            Button { offen = offen == modul.rawValue ? nil : modul.rawValue } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: offen == modul.rawValue ? "chevron.down" : "chevron.right")
+                        .foregroundStyle(.secondary).frame(width: 12)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(modul.name)
+                        let stand = [Plugins.version(kennung: modul.rawValue).map { "Version " + $0 },
+                                     store.config.aktiv(modul) ? pluginStand(modul) : nil]
+                            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                        if !stand.isEmpty { Text(stand).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
                 }
-                if store.config.aktiv(modul) {
-                    switch modul {
-                    case .homeAssistant: zeile(.homeAssistant, "house", messwerte.ha.meldung)
-                    case .sq: zeile(.sq, "slider.vertical.3", messwerte.sq.meldung)
-                    case .spotify: zeile(.spotify, "music.note", SpotifyWeb.aktuell.angemeldet ? "angemeldet" : "Tasten")
-                    default:
-                        if let p = Plugins[modul.rawValue], let symbol = p.einstellungenSymbol {
-                            zeile(.plugin(modul.rawValue), symbol, p.status)
-                        }
+                .frame(minHeight: 34).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(modul.name + (offen == modul.rawValue ? ", einklappen" : ", ausklappen"))
+            Toggle(modul.name, isOn: Binding { store.config.aktiv(modul) } set: { an in
+                store.aendern { $0.schalten(modul, an) }
+            })
+            .labelsHidden()
+        }
+    }
+
+    private func pluginStand(_ modul: Modul) -> String? {
+        switch modul {
+        case .homeAssistant: messwerte.ha.meldung
+        case .sq: messwerte.sq.meldung
+        case .spotify: SpotifyWeb.aktuell.angemeldet ? "angemeldet" : "Tasten"
+        default: Plugins[modul.rawValue]?.status
+        }
+    }
+
+    @ViewBuilder private func pluginEinstellungen(_ modul: Modul) -> some View {
+        if !store.config.aktiv(modul) {
+            Section { Text("Ausgeschaltet. Zum Einrichten erst einschalten.").foregroundStyle(.secondary) }
+        } else {
+            switch modul {
+            case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
+            case .sq: SQVerbindung(store: store, sq: messwerte.sq)
+            case .spotify: SpotifyVerbindung(store: store)
+            default:
+                if let p = Plugins[modul.rawValue], p.einstellungenSymbol != nil {
+                    p.einstellungen()
+                } else {
+                    Section {
+                        Text(modul == .drohne ? "Die Grenzwerte stehen unter „Wetter“ → Flugampel."
+                             : modul == .teams ? "Keine Einstellungen. Teams-Aktionen wählst Du beim Belegen einer Taste."
+                             : "Keine Einstellungen. Die Kacheln stellst Du beim Bearbeiten ein.")
+                            .foregroundStyle(.secondary)
                     }
                 }
             }

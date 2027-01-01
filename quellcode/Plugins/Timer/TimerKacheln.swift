@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import SwiftUI
+import TouchDeckKit
 
 /// Timer und Stoppuhr eines Bausteins. Lebt außerhalb der Ansicht, damit er beim Seitenwechsel weiterläuft.
 @MainActor @Observable
@@ -94,9 +95,9 @@ final class Zeitnehmer {
 struct TimerKachel: View {
     @Environment(\.u) private var u
     @Environment(\.bausteinID) private var id
-    var kachel: Kachel
+    var daten: KachelDaten
 
-    private var pomodoro: Bool { kachel.darstellung == "pomodoro" }
+    private var pomodoro: Bool { daten.darstellung == "pomodoro" }
 
     var body: some View {
         let z = Zeitnehmer.fuer(id)
@@ -108,7 +109,7 @@ struct TimerKachel: View {
                 let k = min(u, hoch / 16)
                 VStack(spacing: hoch * 0.04) {
                     HStack(spacing: u) {
-                        Ueberschrift(text: kachel.titel ?? (z.stoppuhr ? "Stoppuhr" : pomodoro ? (z.pause ? "Pause" : "Pomodoro \(z.runden + 1)") : "Timer"))
+                        Ueberschrift(text: daten.titel ?? (z.stoppuhr ? "Stoppuhr" : pomodoro ? (z.pause ? "Pause" : "Pomodoro \(z.runden + 1)") : "Timer"))
                         Spacer(minLength: 0)
                         Image(systemName: z.stoppuhr ? "timer" : "stopwatch").schrift(k, 2.2)
                             .frame(width: 5 * k, height: 3.5 * k).contentShape(Rectangle())
@@ -186,20 +187,20 @@ enum Countdown {
 
 struct CountdownKachel: View {
     @Environment(\.u) private var u
-    var kachel: Kachel
+    var daten: KachelDaten
 
     var body: some View {
         Glas(ausrichtung: .center) {
             TimelineView(.everyMinute) { t in
                 GeometryReader { g in
                     VStack(spacing: 0.3 * u) {
-                        Ueberschrift(text: kachel.titel ?? "Countdown")
-                        if let ziel = Countdown.datum(kachel.datum) {
-                            let tag = Countdown.naechstes(ziel, jaehrlich: kachel.darstellung == "jaehrlich", heute: t.date)
+                        Ueberschrift(text: daten.titel ?? "Countdown")
+                        if let ziel = Countdown.datum(daten.werte["datum"]) {
+                            let tag = Countdown.naechstes(ziel, jaehrlich: daten.darstellung == "jaehrlich", heute: t.date)
                             let n = Countdown.tage(tag, heute: t.date)
                             Text(n == 0 ? "Heute" : "\(abs(n))")
                                 .font(.system(size: min(g.size.height * 0.44, g.size.width * 0.4), weight: .bold))
-                                .foregroundStyle(Theme.farbe(kachel.farbe))
+                                .foregroundStyle(Theme.farbe(daten.farbe))
                             if n != 0 {
                                 Text(n > 0 ? (n == 1 ? "Tag noch" : "Tage noch") : (n == -1 ? "Tag her" : "Tage her")).schrift(u, 1.8)
                             }

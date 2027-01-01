@@ -1,5 +1,15 @@
 import SwiftUI
 
+/// Abschnitt im Menü „+ Neu“ für allgemeine Kacheln; ohne Angabe steht die Art beim Plugin selbst.
+public enum KachelGruppe: String, Sendable {
+    case alltag, mac, draussen
+}
+
+extension EnvironmentValues {
+    /// Kennung des Bausteins, in dem eine Kachel steckt; bleibt über Seitenwechsel gleich.
+    @Entry public var bausteinID = ""
+}
+
 /// Eine Kachelart, die ein Plugin anbietet.
 public struct KachelArt: Sendable {
     /// Steht so im Layout. Fremde Plugins setzen ein eigenes Kürzel davor („meins.wert“).
@@ -14,10 +24,15 @@ public struct KachelArt: Sendable {
     public var wischbar: Bool
     /// Relative Breite in der Zeile.
     public var gewicht: Double
+    public var gruppe: KachelGruppe?
+    /// Vorgabefarbe, wenn beim Bearbeiten eine Farbe wählbar sein soll.
+    public var farbe: String?
 
-    public init(typ: String, name: String, breite: Int, hoehe: Int, titel: String? = nil, wischbar: Bool = true, gewicht: Double = 1) {
+    public init(typ: String, name: String, breite: Int, hoehe: Int, titel: String? = nil, wischbar: Bool = true, gewicht: Double = 1,
+                gruppe: KachelGruppe? = nil, farbe: String? = nil) {
         (self.typ, self.name, self.breite, self.hoehe) = (typ, name, breite, hoehe)
         (self.titel, self.wischbar, self.gewicht) = (titel, wischbar, gewicht)
+        (self.gruppe, self.farbe) = (gruppe, farbe)
     }
 }
 
@@ -31,14 +46,16 @@ public struct KachelDaten: Sendable, Equatable {
     public var warnTage: Int?
     public var datei: String?
     public var darstellung: String?
+    public var farbe: String?
     /// Eigene Einstellungen eines Plugins.
     public var werte: [String: String]
 
     public var warnTageWirksam: Int { warnTage ?? Self.warnTageVorgabe }
 
     public init(titel: String? = nil, warnTage: Int? = nil, datei: String? = nil, darstellung: String? = nil,
-                werte: [String: String] = [:]) {
+                farbe: String? = nil, werte: [String: String] = [:]) {
         (self.titel, self.warnTage, self.datei, self.darstellung, self.werte) = (titel, warnTage, datei, darstellung, werte)
+        self.farbe = farbe
     }
 }
 
@@ -46,7 +63,7 @@ public struct KachelDaten: Sendable, Equatable {
 /// und `touchDeck_XyPlugin`.
 @MainActor open class TouchDeckPlugin: NSObject {
     /// Erhöhen, sobald sich etwas Öffentliches in TouchDeckKit unverträglich ändert.
-    public static let schnittstelle: Int32 = 2
+    public static let schnittstelle: Int32 = 3
 
     public override init() { super.init() }
 
@@ -54,6 +71,8 @@ public struct KachelDaten: Sendable, Equatable {
     open var kennung: String { "" }
     open var name: String { kennung }
     open var kacheln: [KachelArt] { [] }
+    /// Gehört zur Grundausstattung und ist auch bei einer neuen Installation eingeschaltet.
+    open var grundstock: Bool { false }
     /// Gebrauchte Freigaben, solange eine seiner Kacheln im Layout ist: „netz“, „vollzugriff“, „kontakte“.
     open var freigaben: Set<String> { [] }
 

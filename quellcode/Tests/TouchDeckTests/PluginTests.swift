@@ -94,3 +94,20 @@ import TouchDeckKit
     #expect(FileManager.default.fileExists(atPath: sammel.appending(path: "Eigene/libAltPlugin.dylib").path))
     #expect(try FileManager.default.destinationOfSymbolicLink(atPath: sammel.appending(path: "Mitgeliefert").path) == app.path)
 }
+
+/// Ausgelagerte Kacheln behalten ihre Felder im Layout: nichts geht beim Weg durch das Plugin verloren.
+@Test func alteFelderGehenDurchDasPlugin() {
+    var k = Kachel(typ: "abfahrten", titel: "Los", farbe: "pink")
+    (k.haltestelle, k.ziel, k.zielName, k.datum, k.uhrzeit) = ("h1", "z1", "Ziel", "2027-01-01", true)
+    k.werte = ["eigen": "1"]
+    k.kalender = ["a", "b"]
+    var zurueck = k
+    zurueck.daten = k.daten
+    #expect(zurueck == k)
+    #expect(k.daten.werte["haltestelle"] == "h1")
+    var d = k.daten
+    d.werte["ziel"] = nil
+    d.werte["uhrzeit"] = nil
+    zurueck.daten = d
+    #expect(zurueck.ziel == nil && zurueck.uhrzeit == nil && zurueck.werte == ["eigen": "1"])
+}

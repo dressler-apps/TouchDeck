@@ -115,7 +115,7 @@ struct Config: Codable, Equatable {
     static var erststart: Config {
         var c = Config(layouts: [Layout.standardProfil()])
         c.seiten = c.layouts[0].tasten ?? c.seiten
-        for modul in Modul.allCases { c.schalten(modul, false) }
+        for modul in Modul.allCases where !Verzeichnis.grundstock.contains(modul.rawValue) { c.schalten(modul, false) }
         c.wetterOrt = ortDerZeitzone(TimeZone.current.identifier)
         return c
     }

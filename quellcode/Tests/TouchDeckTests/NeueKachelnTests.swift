@@ -4,6 +4,8 @@ import Testing
 @testable import SynologyPlugin
 @testable import DevonthinkPlugin
 @testable import TouchDeck
+@testable import AbfahrtenPlugin
+@testable import TimerPlugin
 
 @Test func countdownUndTimer() throws {
     var k = Calendar(identifier: .gregorian)

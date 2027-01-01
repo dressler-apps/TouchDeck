@@ -175,7 +175,7 @@ enum Plugins {
 
     static func anmelden(_ plugin: TouchDeckPlugin) {
         geladen[plugin.kennung] = plugin
-        Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln)
+        Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln, grundstock: plugin.grundstock)
     }
 
     static func fuer(_ typ: Kachel.Typ) -> TouchDeckPlugin? { Verzeichnis.modul(typ).flatMap { geladen[$0] } }
@@ -230,12 +230,27 @@ enum Plugins {
 }
 
 extension Kachel {
+    /// Felder aus der Zeit vor den Plugins; sie bleiben so im Layout, ein Plugin sieht sie unter `werte`.
+    private static var alteFelder: [(name: String, pfad: WritableKeyPath<Kachel, String?>)] {
+        [("datum", \.datum), ("haltestelle", \.haltestelle), ("ziel", \.ziel), ("zielName", \.zielName)]
+    }
+
     /// Was ein Plugin von den Einstellungen der Kachel sieht.
     var daten: KachelDaten {
-        get { KachelDaten(titel: titel, warnTage: warnTage, datei: datei, darstellung: darstellung, werte: werte ?? [:]) }
+        get {
+            var w = werte ?? [:]
+            for f in Self.alteFelder { w[f.name] = self[keyPath: f.pfad] }
+            w["uhrzeit"] = uhrzeit == true ? "1" : nil
+            w["kalender"] = kalender?.joined(separator: "\n")
+            return KachelDaten(titel: titel, warnTage: warnTage, datei: datei, darstellung: darstellung, farbe: farbe, werte: w)
+        }
         set {
-            (titel, warnTage, datei, darstellung) = (newValue.titel, newValue.warnTage, newValue.datei, newValue.darstellung)
-            werte = newValue.werte.isEmpty ? nil : newValue.werte
+            (titel, warnTage, datei, darstellung, farbe) = (newValue.titel, newValue.warnTage, newValue.datei, newValue.darstellung, newValue.farbe)
+            var w = newValue.werte
+            for f in Self.alteFelder { self[keyPath: f.pfad] = w.removeValue(forKey: f.name) }
+            uhrzeit = w.removeValue(forKey: "uhrzeit") == nil ? nil : true
+            kalender = w.removeValue(forKey: "kalender").map { $0.split(separator: "\n").map(String.init) }
+            werte = w.isEmpty ? nil : w
         }
     }
 }

@@ -1,5 +1,23 @@
 # Release Log
 
+## 3.95 – 01.01.2027
+### Neu
+- „Kalender und Termine“ ist ein eigenes Plugin, mit Schalter und Version
+
+## 3.94 – 01.01.2027
+### Neu
+- „Abfahrten (Bus und Bahn)“ und „Timer und Countdown“ sind eigene Plugins, mit Schalter und Version
+### Besser
+- Plugin-Schnittstelle 3: Selbst gebaute Plugins einmal neu bauen
+
+## 3.93 – 01.01.2027
+### Besser
+- Plugins stehen als eingeklappte Liste; Aufklappen zeigt die Einstellungen direkt darunter, ohne Unterseite
+
+## 3.92 – 01.01.2027
+### Behoben
+- Spotify: Auch wenn die Musik auf diesem Mac läuft, stehen Album, Jahr, Fortschritt und „Als Nächstes“ über den Balken
+
 ## 3.91 – 01.01.2027
 ### Behoben
 - Claude-Verbrauch (Plugin 1.01): In kleinen Kacheln ragte der Inhalt oben hinaus und die Woche war abgeschnitten

@@ -2,6 +2,7 @@ import AppKit
 import EventKit
 import Observation
 import SwiftUI
+import TouchDeckKit
 
 struct KalenderInfo: Identifiable, Equatable {
     var id: String
@@ -24,6 +25,8 @@ struct Termin: Identifiable, Equatable {
 /// Liest die Kalender, die in der macOS-App „Kalender“ eingerichtet sind.
 @MainActor @Observable
 final class Kalender {
+    static let aktuell = Kalender()
+
     enum Zugriff { case offen, erlaubt, verweigert }
 
     private(set) var zugriff = Zugriff.offen
@@ -52,6 +55,11 @@ final class Kalender {
             .map { KalenderInfo(id: $0.calendarIdentifier, name: $0.title, konto: $0.source.title, farbe: Color(nsColor: $0.color)) }
             .sorted { ($0.konto, $0.name) < ($1.konto, $1.name) }
         stand += 1
+    }
+
+    /// Gewählte Kalender einer Kachel; ohne Angabe alle.
+    nonisolated static func wahl(_ daten: KachelDaten) -> [String]? {
+        daten.werte["kalender"].map { $0.split(separator: "\n").map(String.init) }
     }
 
     /// Termine im Zeitraum aus den gewählten Kalendern (`nil`: aus allen), ganztägige zuerst.
@@ -108,8 +116,9 @@ enum Monatsblatt {
 
 struct KalenderKachel: View {
     @Environment(\.u) private var u
-    @Environment(Kalender.self) private var quelle
-    var kachel: Kachel
+    private let quelle = Kalender.aktuell
+    var daten: KachelDaten
+    private var gewaehlt: [String]? { Kalender.wahl(daten) }
     @State private var versatz = 0
 
     var body: some View {
@@ -119,7 +128,7 @@ struct KalenderKachel: View {
             let wochen = Monatsblatt.wochen(monat)
             let raum = k.dateInterval(of: .month, for: monat)!
             // Tage mit Terminen bekommen einen Punkt.
-            let belegt = Set(quelle.termine(raum.start, raum.end, aus: kachel.kalender).map { k.startOfDay(for: $0.von) })
+            let belegt = Set(quelle.termine(raum.start, raum.end, aus: gewaehlt).map { k.startOfDay(for: $0.von) })
             Glas {
                 GeometryReader { g in
                     let zeile = g.size.height / 8, schrift = min(zeile * 0.56, g.size.width / 8 * 0.52) / u
@@ -185,8 +194,9 @@ struct KalenderKachel: View {
 /// Die Termine eines Tages aus den gewählten Kalendern, übereinander; zum Blättern.
 struct TerminKachel: View {
     @Environment(\.u) private var u
-    @Environment(Kalender.self) private var quelle
-    var kachel: Kachel
+    private let quelle = Kalender.aktuell
+    var daten: KachelDaten
+    private var gewaehlt: [String]? { Kalender.wahl(daten) }
     /// 0 = heute.
     @State private var versatz = 0
 
@@ -195,7 +205,7 @@ struct TerminKachel: View {
             let k = Monatsblatt.kalender
             let tag = k.dateInterval(of: .day, for: k.date(byAdding: .day, value: versatz, to: t.date)!)!
             // Heute ist Vorbeies vorbei; an anderen Tagen steht alles.
-            let termine = quelle.termine(tag.start, tag.end, aus: kachel.kalender)
+            let termine = quelle.termine(tag.start, tag.end, aus: gewaehlt)
                 .filter { versatz != 0 || $0.ganztags || $0.bis > t.date }
             Glas {
                 VStack(alignment: .leading, spacing: 0.6 * u) {
@@ -223,7 +233,7 @@ struct TerminKachel: View {
     private func kopf(_ tag: Date) -> some View {
         let datum = tag.formatted(.dateTime.weekday(.abbreviated).day().month(.twoDigits).locale(Locale(identifier: "de_DE")))
         let name = switch versatz {
-        case 0: kachel.titel ?? "Heute"
+        case 0: daten.titel ?? "Heute"
         case -1: "Gestern"
         case 1: "Morgen"
         default: datum

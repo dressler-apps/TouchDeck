@@ -82,27 +82,6 @@ struct ModulFelder: View {
             }
         case .uhr:
             Text("Die Uhr hat nichts einzustellen.").foregroundStyle(.secondary)
-        case .kalender:
-            Section("Inhalt") { kalender }
-        case .termin:
-            Section("Inhalt") { kalender }
-            Section("Aussehen") { titel }
-        case .timer:
-            Section("Verhalten") {
-                Toggle("Pomodoro (25 Minuten Arbeit, 5 Pause)", isOn: schalter("pomodoro"))
-                Text("Ohne Pomodoro wählst Du die Zeit auf der Kachel. Das Zeichen oben rechts wechselt zur Stoppuhr.")
-                    .foregroundStyle(.secondary)
-            }
-            Section("Aussehen") { titel }
-        case .countdown:
-            Section("Inhalt") {
-                DatePicker("Zieltag", selection: Binding {
-                    Countdown.datum(kachel.datum) ?? Date()
-                } set: { kachel.datum = Countdown.text($0) }, displayedComponents: .date)
-                if kachel.datum == nil { Button("Heute übernehmen") { kachel.datum = Countdown.text(Date()) } }
-                Toggle("Jedes Jahr (Geburtstag, Jahrestag)", isOn: schalter("jaehrlich"))
-            }
-            Section("Aussehen") { titel; Farbwahl(farbe: $kachel.farbe, ohne: "cyan") }
         case .zwischenablage:
             Section("Inhalt") {
                 Text("Antippen kopiert einen Eintrag erneut. Die Liste steht nur im Arbeitsspeicher; Einträge aus Passwortprogrammen, die als vertraulich markiert sind, fehlen.")
@@ -117,36 +96,6 @@ struct ModulFelder: View {
             Section("Aussehen") { titel }
         case .timemachine:
             warnung("Gilt für jedes Ziel einzeln: Ist eines überfällig, blinkt die Kachel.")
-            Section("Aussehen") { titel }
-        case .abfahrten:
-            Section("Start") {
-                HaltestellenWahl(hinweis: "Haltestelle und Ort") { h in
-                    var neu = kachel
-                    neu.haltestelle = h.id
-                    neu.titel = h.name
-                    kachel = neu
-                }
-            }
-            Section("Zielort") {
-                if let ziel = kachel.zielName {
-                    LabeledContent("Nach") { Text(ziel) }
-                    Button("Ohne Zielort (alle Abfahrten)") {
-                        var neu = kachel
-                        neu.ziel = nil
-                        neu.zielName = nil
-                        kachel = neu
-                    }
-                }
-                HaltestellenWahl(hinweis: "Ort, Adresse oder Haltestelle", orte: true) { h in
-                    var neu = kachel
-                    neu.ziel = h.id
-                    neu.zielName = h.name
-                    kachel = neu
-                }
-            }
-            Section("Anzeige") {
-                Toggle("Uhrzeit zeigen", isOn: Binding { kachel.uhrzeit == true } set: { kachel.uhrzeit = $0 ? true : nil })
-            }
             Section("Aussehen") { titel }
         case .spotify:
             Section("Bibliothek zeigt") {
@@ -225,7 +174,10 @@ struct ModulFelder: View {
         default:
             if let p = Plugins.fuer(kachel.typ) {
                 p.kachelEinstellungen(kachel.typ.rawValue, $kachel.daten)
-                Section("Aussehen") { titel }
+                Section("Aussehen") {
+                    titel
+                    if let farbe = Verzeichnis.kachel(kachel.typ)?.farbe { Farbwahl(farbe: $kachel.farbe, ohne: farbe) }
+                }
             }
         }
     }
@@ -281,31 +233,6 @@ struct ModulFelder: View {
             })
             .disabled(gewaehlt.count >= 2 && !gewaehlt.contains(pfad))
         }
-    }
-
-    @ViewBuilder private var kalender: some View {
-        let quelle = messwerte.kalender
-        if quelle.zugriff != .erlaubt {
-            Text("TouchDeck braucht die Freigabe unter Systemeinstellungen → Datenschutz & Sicherheit → Kalender.")
-        }
-        ForEach(quelle.kalender) { k in
-            Toggle(isOn: Binding {
-                kachel.kalender?.contains(k.id) ?? true
-            } set: { an in
-                var ids = kachel.kalender ?? quelle.kalender.map(\.id)
-                if an { ids.append(k.id) } else { ids.removeAll { $0 == k.id } }
-                kachel.kalender = ids
-            }) {
-                HStack {
-                    Circle().fill(k.farbe).frame(width: 10, height: 10)
-                    VStack(alignment: .leading) {
-                        Text(k.name)
-                        Text(k.konto).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-        .onAppear { quelle.starten() }
     }
 
     @ViewBuilder private func kanal(hauptweg: String) -> some View {

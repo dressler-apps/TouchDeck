@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Testing
 @testable import TouchDeck
+@testable import KalenderPlugin
 
 @Test func sqRahmen() {
     #expect(SQKanal(art: .input, nummer: 16).muteRahmen(true) == [0xF7, 7, 7, 0x0C, 15, 0, 1, 0])

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TouchDeckKit
 
 /// Abfahrten einer Haltestelle von Transitous (https://transitous.org), einem Dienst von Freiwilligen
 /// für quelloffene, nicht kommerzielle Programme.
@@ -105,15 +106,18 @@ struct Abfahrt: Identifiable, Equatable, Sendable {
 
 struct AbfahrtenKachel: View {
     @Environment(\.u) private var u
-    var kachel: Kachel
+    var daten: KachelDaten
+    private var haltestelle: String? { daten.werte["haltestelle"] }
+    private var ziel: String? { daten.werte["ziel"] }
+    private var uhrzeit: Bool { daten.werte["uhrzeit"] != nil }
     @State private var liste: [Abfahrt]?
     @State private var fehlt = false
 
     var body: some View {
         Glas {
             VStack(alignment: .leading, spacing: 0.6 * u) {
-                Ueberschrift(text: (kachel.titel ?? "Abfahrten") + (kachel.zielName.map { " → " + $0 } ?? ""))
-                if kachel.haltestelle == nil {
+                Ueberschrift(text: (daten.titel ?? "Abfahrten") + (daten.werte["zielName"].map { " → " + $0 } ?? ""))
+                if haltestelle == nil {
                     Text("Haltestelle beim Bearbeiten wählen").schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
                 } else if liste == nil {
                     Text(fehlt ? "Fahrplan nicht erreichbar" : "lädt …").schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
@@ -132,15 +136,15 @@ struct AbfahrtenKachel: View {
                     .onTapGesture { if !Sperre.aktiv { NSWorkspace.shared.open(Abfahrt.quellen) } }
             }
         }
-        .task(id: [kachel.haltestelle, kachel.ziel]) {
+        .task(id: [haltestelle, ziel]) {
             (liste, fehlt) = (nil, false)
-            guard let halt = kachel.haltestelle else { return }
+            guard let halt = haltestelle else { return }
             while !Task.isCancelled {
-                let neu = if let ziel = kachel.ziel { await Abfahrt.abrufen(halt, nach: ziel) } else { await Abfahrt.abrufen(halt) }
+                let neu = if let ziel { await Abfahrt.abrufen(halt, nach: ziel) } else { await Abfahrt.abrufen(halt) }
                 if let neu { liste = neu }
                 fehlt = neu == nil
                 // Die Verbindungssuche rechnet mehr; der Dienst gehört Freiwilligen.
-                try? await Task.sleep(for: .seconds(kachel.ziel == nil ? 60 : 120))
+                try? await Task.sleep(for: .seconds(ziel == nil ? 60 : 120))
             }
         }
     }
@@ -167,10 +171,10 @@ struct AbfahrtenKachel: View {
                 if spaet > 0 { Text("+\(spaet)").schrift(u, 1.4, .bold).foregroundStyle(Theme.rot) }
                 let uhr = a.zeit.formatted(.dateTime.hour().minute())
                 let bald = minuten <= 0 ? "jetzt" : minuten < 60 ? "\(minuten) min" : uhr
-                if kachel.uhrzeit == true && bald != uhr {
+                if uhrzeit && bald != uhr {
                     Text(bald).schrift(u, 1.4).foregroundStyle(Theme.gedimmt).monospacedDigit()
                 }
-                Text(kachel.uhrzeit == true ? uhr : bald).schrift(u, 1.7, .bold).monospacedDigit()
+                Text(uhrzeit ? uhr : bald).schrift(u, 1.7, .bold).monospacedDigit()
             }
         }
         .frame(height: 3.2 * u)

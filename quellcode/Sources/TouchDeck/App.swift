@@ -282,11 +282,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if UserDefaults.standard.bool(forKey: Mithoeren.anSchluessel) { art.insert(.mikrofon) }
             }
             let typen = Set(store.config.moeglicheKacheln.map(\.typ))
-            if !typen.isDisjoint(with: [.kalender, .termin]) { art.insert(.kalender) }
             if typen.contains(.downloads) { art.insert(.downloads) }
             // Was die Plugins der vorhandenen Kacheln brauchen.
             let plugins = Set(typen.compactMap { typ in Modul(typ).flatMap { store.config.aktiv($0) ? Plugins[$0.rawValue]?.freigaben : nil } }.joined())
-            for (name, freigabe): (String, Freigaben.Art) in [("vollzugriff", .vollzugriff), ("kontakte", .kontakte), ("netz", .netz)]
+            for (name, freigabe): (String, Freigaben.Art) in [("vollzugriff", .vollzugriff), ("kontakte", .kontakte), ("netz", .netz),
+                                                             ("kalender", .kalender)]
             where plugins.contains(name) { art.insert(freigabe) }
             if store.config.aktiv(.homeAssistant) || store.config.aktiv(.sq) { art.insert(.netz) }
             return art

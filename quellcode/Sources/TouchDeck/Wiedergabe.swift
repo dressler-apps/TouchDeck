@@ -61,9 +61,8 @@ struct SpotifyAnzeige: View {
     @State private var hier = false
 
     var body: some View {
-        Group {
-            if hier { TonspektrumAnsicht() } else { LaeuftAnsicht() }
-        }
+        // Titel, Album und Fortschritt immer; nur die Herkunft der Balken hängt davon ab, wo gespielt wird.
+        LaeuftAnsicht(hier: hier)
         .task {
             while !Task.isCancelled {
                 hier = Tonspektrum.aktuell.spotifyGibtTonAus
@@ -74,6 +73,8 @@ struct SpotifyAnzeige: View {
 }
 
 private struct LaeuftAnsicht: View {
+    /// Der Ton kommt aus diesem Mac: Die Balken folgen ihm dann wirklich.
+    var hier: Bool
     @Environment(\.u) private var u
     @Environment(ConfigStore.self) private var store
     @Environment(Tastatur.self) private var tastatur
@@ -83,7 +84,7 @@ private struct LaeuftAnsicht: View {
     var body: some View {
         GeometryReader { g in
             VStack(alignment: .leading, spacing: 0.8 * u) {
-                Label(lauf.map { $0.geraet.isEmpty ? "Spotify" : "Spielt auf " + $0.geraet } ?? "Anderes Gerät",
+                Label(lauf.map { $0.geraet.isEmpty ? "Spotify" : "Spielt auf " + $0.geraet } ?? (hier ? "Auf diesem Mac" : "Anderes Gerät"),
                       systemImage: "hifispeaker.fill")
                     .schrift(u, 1.6, .bold).foregroundStyle(Color(hex: 0x1ED760))
                 Text(lauf?.titel ?? tastatur.spotify.titel).schrift(u, 3, .heavy).lineLimit(1).minimumScaleFactor(0.5)
@@ -93,12 +94,8 @@ private struct LaeuftAnsicht: View {
                         .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).lineLimit(1)
                     fortschritt(lauf)
                 }
-                if let lauf {
-                    mikrofonZeile
-                    Spacer(minLength: 0)
-                } else {
-                    Spacer(minLength: 0)
-                }
+                if lauf != nil && !hier { mikrofonZeile }
+                Spacer(minLength: 0)
                 // Nur wenn dafür noch Platz ist.
                 if let naechster = danach.first, g.size.height > 30 * u {
                     Text("Als Nächstes: " + naechster.name + (naechster.unter.isEmpty ? "" : " · " + naechster.unter))
@@ -109,7 +106,11 @@ private struct LaeuftAnsicht: View {
             // Die Balken liegen hinter der Schrift und nutzen die ganze Höhe.
             .shadow(color: .black.opacity(0.7), radius: 0.4 * u)
             .background(alignment: .bottom) {
-                if let lauf { balken(lauf).opacity(0.5).allowsHitTesting(false) }
+                if hier {
+                    TonspektrumAnsicht().opacity(0.5)
+                } else if let lauf {
+                    balken(lauf).opacity(0.5).allowsHitTesting(false)
+                }
             }
         }
         .padding(.horizontal, u)

@@ -59,7 +59,6 @@ struct DashboardView: View {
             .environment(messwerte.sq.ansicht)
             .environment(zuweisung)
             .environment(regler)
-            .environment(messwerte.kalender)
             .environment(messwerte.sq)
             .environment(messwerte.wetter)
             .environment(messwerte.ha)
