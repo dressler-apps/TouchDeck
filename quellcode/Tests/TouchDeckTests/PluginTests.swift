@@ -50,6 +50,7 @@ import TouchDeckKit
 }
 
 @testable import TouchDeck
+@testable import TeamsPlugin
 
 /// Layouts früherer Versionen bleiben lesbar, und eine unbekannte Art geht beim Speichern nicht verloren.
 @Test func kachelartBleibtEinfacherText() throws {
@@ -122,4 +123,39 @@ import TouchDeckKit
     #expect(w["ort"] == "Kiel" && w["tage"] == "5" && w["drohne"] == "0")
     let neu = try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(c))
     #expect(neu.pluginWerte["wetter"] == w)
+}
+
+/// Teams-Tasten aus der Zeit vor dem Plugin bleiben gleich; die Art kommt jetzt vom Plugin.
+@MainActor @Test func tastenartVomPlugin() async throws {
+    Plugins.anmelden(TeamsErweiterung())
+    let alt = try JSONDecoder().decode(Taste.self, from: Data(#"{"art": "teams", "ziel": "auflegen"}"#.utf8))
+    #expect(alt.art.rawValue == "teams" && Tastenart(alt.art)?.name == "Teams")
+    #expect(Modul(Tastenart(rawValue: "teams"))?.name == "Microsoft Teams")
+    let p = try #require(Plugins.fuer(alt.art))
+    #expect(p.tasteBild("teams", alt.daten).symbol == "phone.down.fill")
+    #expect(alt.kurz == "Teams: auflegen")
+    let folge = Tastenart.allCases.map(\.rawValue)
+    #expect(folge.firstIndex(of: "teams")! == folge.firstIndex(of: "medien")! + 1)
+    let zurueck = try JSONDecoder().decode(Taste.self, from: JSONEncoder().encode(alt))
+    #expect(zurueck == alt)
+}
+
+/// Client-ID, Reiter und Playlist aus der Zeit vor dem Spotify-Plugin gehen nicht verloren.
+@Test func altesSpotifyWirdUebernommen() throws {
+    let alt = #"{"version": 1, "layouts": [{"id": "a", "name": "A", "bausteine": []}], "spotifyClientID": "abc"}"#
+    var json = try #require(JSONSerialization.jsonObject(with: Data(alt.utf8)) as? [String: Any])
+    json["version"] = Config.aktuelleVersion
+    let c = try JSONDecoder().decode(Config.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(c.pluginWerte["spotify"] == ["clientID": "abc"])
+
+    var k = Kachel(typ: "spotify")
+    k.reiter = ["alben", "suche"]
+    var zurueck = Kachel(typ: "spotify")
+    zurueck.daten = k.daten
+    #expect(zurueck == k)
+
+    let taste = Taste(art: .spotify, ziel: "playlist", playlist: "spotify:playlist:x")
+    var neu = Taste(art: .spotify)
+    neu.daten = taste.daten
+    #expect(neu == taste)
 }

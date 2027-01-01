@@ -247,7 +247,6 @@ final class LayoutEditor {
         ("Speicher", 4, 5, Kachel(typ: .laufwerke, titel: "Speicher", laufwerke: ["/"])),
         ("Home Assistant", 4, 5, Kachel(typ: .haWert)),
         ("Uhr", 4, 5, Kachel(typ: .uhr, titel: "Uhr")),
-        ("Spotify (Player und Bibliothek)", 18, 11, Kachel(typ: .spotify)),
     ]
 
     /// Die eingebauten Arten und die der Plugins.

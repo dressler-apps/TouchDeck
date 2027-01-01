@@ -179,13 +179,28 @@ enum Plugins {
         Wirt.werteSetzen = { kennung, werte in store.aendern { $0.pluginWerte[kennung] = werte } }
     }
 
+    /// Das Plugin, das eine Tastenart mitbringt.
+    static func fuer(_ art: Taste.Art) -> TouchDeckPlugin? { Verzeichnis.taste(art.rawValue).flatMap { geladen[$0.modul] } }
+
+    /// Nach jeder Änderung: Wer ein- oder ausgeschaltet wurde, fängt an oder hört auf.
+    static func schalten(_ config: Config) {
+        for p in geladen.values {
+            let an = config.aktiv(Modul(rawValue: p.kennung))
+            if zustand[p.kennung] != an {
+                zustand[p.kennung] = an
+                p.eingeschaltet(an)
+            }
+        }
+    }
+    private static var zustand: [String: Bool] = [:]
+
     static func takt(_ typen: Set<String>) {
         for p in geladen.values { p.takt(typen) }
     }
 
     static func anmelden(_ plugin: TouchDeckPlugin) {
         geladen[plugin.kennung] = plugin
-        Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln, grundstock: plugin.grundstock)
+        Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln, grundstock: plugin.grundstock, tasten: plugin.tasten)
     }
 
     static func fuer(_ typ: Kachel.Typ) -> TouchDeckPlugin? { Verzeichnis.modul(typ).flatMap { geladen[$0] } }
@@ -252,6 +267,7 @@ extension Kachel {
             for f in Self.alteFelder { w[f.name] = self[keyPath: f.pfad] }
             w["uhrzeit"] = uhrzeit == true ? "1" : nil
             w["kalender"] = kalender?.joined(separator: "\n")
+            w["reiter"] = reiter?.joined(separator: "\n")
             return KachelDaten(titel: titel, warnTage: warnTage, datei: datei, darstellung: darstellung, farbe: farbe, werte: w)
         }
         set {
@@ -260,6 +276,7 @@ extension Kachel {
             for f in Self.alteFelder { self[keyPath: f.pfad] = w.removeValue(forKey: f.name) }
             uhrzeit = w.removeValue(forKey: "uhrzeit") == nil ? nil : true
             kalender = w.removeValue(forKey: "kalender").map { $0.split(separator: "\n").map(String.init) }
+            reiter = w.removeValue(forKey: "reiter").map { $0.split(separator: "\n").map(String.init) }
             werte = w.isEmpty ? nil : w
         }
     }
@@ -286,6 +303,22 @@ struct PluginFehlt: View {
     var body: some View {
         Glas(ausrichtung: .center) {
             Text("Plugin „\(name)“ fehlt").schrift(u, 1.7).foregroundStyle(Theme.gedimmt)
+        }
+    }
+}
+
+extension Taste {
+    /// Was ein Plugin von der Belegung sieht.
+    var daten: TasteDaten {
+        get {
+            var w = werte ?? [:]
+            w["playlist"] = playlist
+            return TasteDaten(titel: titel, ziel: ziel, werte: w)
+        }
+        set {
+            var w = newValue.werte
+            playlist = w.removeValue(forKey: "playlist")
+            (titel, ziel, werte) = (newValue.titel, newValue.ziel, w.isEmpty ? nil : w)
         }
     }
 }

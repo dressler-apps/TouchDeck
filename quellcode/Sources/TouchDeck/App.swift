@@ -149,6 +149,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if Bundle.main.bundleURL.pathExtension == "app" { Plugins.ordnerAnlegen() }
         Plugins.werteVerbinden(store)
+        Wirt.melden = { Dialog.melden($0) }
+        Wirt.kuerzelSenden = { code, flags in
+            guard !Sperre.aktiv, Senden.erlaubt else { return false }
+            Senden.kuerzel(Kuerzel(code: code, flags: NSEvent.ModifierFlags(rawValue: flags), zeichen: nil))
+            return true
+        }
+        Wirt.reglerOeffnen = { [weak self] in self?.tastatur?.reglerOeffnen($0) }
+        Wirt.reglerZiehen = { [weak self] in self?.tastatur?.reglerZiehen($0, strecke: $1) }
+        Wirt.reglerSchliessen = { [weak self] in self?.tastatur?.reglerSchliessen() }
+        Wirt.reglerOffen = { [weak self] in self?.tastatur?.lautregler != nil }
         Wirt.freigabenZeigen = { Freigaben.aktuell.zeigen() }
         Wirt.dateiWaehlen = { hinweis, endung, fertig in
             Dialog.nachher {
@@ -225,9 +235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let bisher = withObservationTracking { store.config.bildschirm } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
-                if let spotify = self.tastatur?.spotify {
-                    if self.store.config.aktiv(.spotify) { spotify.starten() } else { spotify.stoppen() }
-                }
+                Plugins.schalten(self.store.config)
                 if self.store.config.bildschirm != self.gewaehlterBildschirm {
                     self.aufBildschirm()
                     self.touch.neuStarten()
@@ -275,9 +283,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         f.gebraucht = { [store, touch] in
             var art: Set<Freigaben.Art> = [.bedienung]
             if touch.geraetName != nil { art.insert(.eingabe) }
-            if store.config.aktiv(.spotify) {
-                art.formUnion([.spotify, .ton])
-                if UserDefaults.standard.bool(forKey: Mithoeren.anSchluessel) { art.insert(.mikrofon) }
+            for p in Plugins.geladen.values where store.config.aktiv(Modul(rawValue: p.kennung)) {
+                art.formUnion(p.eigeneFreigaben.filter { $0.gebraucht() }.map { Freigaben.Art(rawValue: $0.kennung) })
             }
             let typen = Set(store.config.moeglicheKacheln.map(\.typ))
             // Was die Plugins der vorhandenen Kacheln brauchen.
@@ -336,10 +343,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fenster.contentAspectRatio = NSSize(width: 8, height: 3)
         fenster.contentMinSize = NSSize(width: 960, height: 360)
         let tastatur = Tastatur(store: store, ha: messwerte.ha, sq: messwerte.sq)
-        if store.config.aktiv(.spotify) {
-            tastatur.spotify.starten()
-            tastatur.spotify.beimStartAusblenden()
-        }
+        Plugins.schalten(store.config)
+        for p in Plugins.geladen.values where store.config.aktiv(Modul(rawValue: p.kennung)) { p.appStart() }
         self.tastatur = tastatur
         editor.tastatur = tastatur
         editor.gewechselt = { [weak self] an in self?.bearbeiten(an) }

@@ -1,33 +1,13 @@
 import AppKit
 import SwiftUI
+import TouchDeckKit
 
-/// Tippen in einer Kachel: Solange sie sucht, nimmt das Deck auch die echte Tastatur an, ohne die App zu aktivieren.
-@MainActor
-enum Tippen {
-    /// Bekommt jeden Anschlag, solange es gesetzt ist.
-    static private(set) var empfaenger: ((NSEvent) -> Void)?
-    /// Vom Fenster gesetzt: Eingaben annehmen bzw. die Tastatur zurückgeben.
-    static var fenster: (Bool) -> Void = { _ in }
-
-    static func beginnen(_ e: @escaping (NSEvent) -> Void) {
-        empfaenger = e
-        fenster(true)
-    }
-
-    static func beenden() {
-        guard empfaenger != nil else { return }
-        empfaenger = nil
-        fenster(false)
-    }
-}
 
 /// Player wie die Spotify-Tasten, dazu Bibliothek, Suche und Warteschlange. Antippen öffnet bzw. spielt; gedrückt
 /// halten spielt eine Liste sofort oder reiht einen Titel ein. Auf dem Player regelt Halten und Ziehen die Lautstärke.
 struct SpotifyKachel: View {
     @Environment(\.u) private var u
-    @Environment(ConfigStore.self) private var store
-    @Environment(Tastatur.self) private var tastatur
-    var kachel: Kachel
+    var daten: KachelDaten
 
     enum Reiter: String, CaseIterable {
         case playlists, alben, kuenstler, schlange, suche
@@ -66,11 +46,11 @@ struct SpotifyKachel: View {
     @State private var laedt = false
 
     private var web: SpotifyWeb { SpotifyWeb.aktuell }
-    private var id: String { store.config.spotifyClientID }
-    private var reiter: [Reiter] { Reiter.gezeigt(kachel.reiter) }
+    private var id: String { SpotifyWerte.clientID }
+    private var reiter: [Reiter] { Reiter.gezeigt(SpotifyWerte.reiter(daten)) }
     private var angetippt: Reiter? { gewaehlt.flatMap { reiter.contains($0) ? $0 : nil } }
     /// Läuft Musik und ist kein Bereich gewählt, steht dort das Spektrum.
-    private var anzeige: Bool { angetippt == nil && weg.isEmpty && tastatur.spotify.spielt }
+    private var anzeige: Bool { angetippt == nil && weg.isEmpty && Spotify.aktuell.spielt }
     private var jetzt: Reiter? { anzeige ? nil : angetippt ?? reiter.first }
 
     private struct Stand: Equatable {
@@ -105,7 +85,7 @@ struct SpotifyKachel: View {
         .task(id: Stand(reiter: gewaehlt, weg: weg, suchwort: suchwort, angemeldet: tasten)) {
             guard gewaehlt != nil || !weg.isEmpty, !tasten else { return }
             try? await Task.sleep(for: .seconds(120))
-            if !Task.isCancelled && tastatur.spotify.spielt { zurueck() }
+            if !Task.isCancelled && Spotify.aktuell.spielt { zurueck() }
         }
         .onDisappear { tastaturZeigen(false) }
     }
@@ -114,7 +94,7 @@ struct SpotifyKachel: View {
 
     /// Breit: Cover links, Titel und Tasten rechts. Sonst untereinander.
     @ViewBuilder private func player(_ g: CGSize) -> some View {
-        let sp = tastatur.spotify
+        let sp = Spotify.aktuell
         if g.width > g.height * 1.6 {
             HStack(spacing: 1.2 * u) {
                 cover(sp, g.height)
@@ -390,7 +370,7 @@ struct SpotifyKachel: View {
     /// Titel aus einer geöffneten Playlist oder einem Album laufen dort weiter.
     private func spielen(_ e: SpotifyWeb.Eintrag) {
         let kontext = weg.last.flatMap { $0.art != "artist" && e.art == "track" ? $0.uri : nil }
-        tastatur.spotify.abspielen(e.uri, in: kontext)
+        Spotify.aktuell.abspielen(e.uri, in: kontext)
         // Nach dem Start wieder zu den Pegeln.
         if !Sperre.aktiv { zurueck() }
         switch e.art {
@@ -449,7 +429,6 @@ struct SpotifyKachel: View {
 /// Wie auf den Spotify-Tasten: Antippen löst aus, Halten öffnet den Lautstärkeregler, Ziehen stellt ihn.
 private struct PlayerGeste: ViewModifier {
     @Environment(\.u) private var u
-    @Environment(Tastatur.self) private var tastatur
     var tippen: () -> Void
     @State private var warten: Task<Void, Never>?
     @State private var gehalten = false
@@ -466,17 +445,17 @@ private struct PlayerGeste: ViewModifier {
                         guard !Task.isCancelled else { return }
                         gehalten = true
                         beginn = zug
-                        tastatur.reglerOeffnen(.spotify)
+                        Wirt.reglerOeffnen(Spotify.aktuell.regler)
                     }
                 }
                 zug = d.translation.height
-                if tastatur.lautregler != nil { tastatur.reglerZiehen(zug - beginn, strecke: 50 * u) }
+                if Wirt.reglerOffen() { Wirt.reglerZiehen(zug - beginn, 50 * u) }
             }
             .onEnded { d in
                 warten?.cancel()
                 warten = nil
                 zug = 0
-                if gehalten { tastatur.reglerSchliessen() }
+                if gehalten { Wirt.reglerSchliessen() }
                 else if hypot(d.translation.width, d.translation.height) < 4 * u { tippen() }
             })
     }

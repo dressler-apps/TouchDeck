@@ -4,11 +4,13 @@ import CoreAudio
 import Observation
 import os
 import SwiftUI
+import TouchDeckKit
 
 /// Spektrum dessen, was Spotify gerade ausgibt. Der Ton wird nur dieser App abgegriffen (Core Audio, macOS
 /// fragt beim ersten Mal nach „Systemaudio“), im Speicher ausgewertet und nirgends gespeichert.
 @MainActor
 final class Tonspektrum {
+    nonisolated static let freigabeSchluessel = "freigabeTon"
     static let aktuell = Tonspektrum()
     nonisolated static let baender = 28
 
@@ -21,7 +23,7 @@ final class Tonspektrum {
         guard let s = abgriff?.werte.withLock({ ($0.werte, $0.gehoert) }) else { return Array(repeating: 0, count: Self.baender) }
         if s.1 && !bestaetigt {
             bestaetigt = true
-            UserDefaults.standard.set(true, forKey: Freigaben.tonSchluessel)
+            UserDefaults.standard.set(true, forKey: Tonspektrum.freigabeSchluessel)
         }
         return s.0
     }
@@ -232,7 +234,7 @@ struct TonspektrumAnsicht: View {
                 let _ = Tonspektrum.aktuell.pruefen()
                 if Tonspektrum.aktuell.nurStille {
                     Text("Kein Signal. Freigaben prüfen ›").schrift(u, 1.5, .bold).foregroundStyle(Theme.orange)
-                        .onTapGesture { Freigaben.aktuell.zeigen() }
+                        .onTapGesture { Wirt.freigabenZeigen() }
                 }
             }
         }

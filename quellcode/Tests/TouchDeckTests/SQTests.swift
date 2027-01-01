@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Testing
 @testable import TouchDeck
+@testable import SpotifyPlugin
 @testable import AkkuPlugin
 @testable import KalenderPlugin
 
@@ -321,9 +322,12 @@ private func testblock() -> [UInt8] {
     for id in messwerte.werte.keys { #expect(Messwerte.namen[id] != nil, "\(id)") }
 }
 
-@Test func lautstaerkeTasten() {
-    #expect(Taste.spotify(.stumm).tonquelle == .spotify && Taste.medien(.stumm).tonquelle == .mac)
-    #expect(Taste.spotify(.vor).tonquelle == nil && Taste.medien(.playpause).tonquelle == nil)
+@MainActor @Test func lautstaerkeTasten() {
+    let spotify = SpotifyErweiterung()
+    func regelt(_ aktion: String) -> Bool { spotify.tasteRegler("spotify", TasteDaten(ziel: aktion)) != nil }
+    #expect(regelt("stumm") && regelt("lauter") && !regelt("vor"))
+    #expect(Taste.medien(.stumm).macLautstaerke && !Taste.medien(.playpause).macLautstaerke)
+    #expect(!Taste(art: .spotify, ziel: "stumm").macLautstaerke)
 }
 
 @Test func stereoPaar() {

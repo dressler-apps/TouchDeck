@@ -265,12 +265,11 @@ struct SQKachel: View {
 /// Aufgeklappter Lautstärkeregler für Mac und Spotify.
 struct LautstaerkeAnzeige: View {
     @Environment(\.u) private var u
-    var quelle: Tonquelle
+    var farbe: Color
     var name: String
     var wert: Double
 
     var body: some View {
-        let farbe = quelle == .mac ? Theme.cyan : Theme.gruen
         VStack(spacing: 1.4 * u) {
             Text(name).schrift(u, 2.6, .heavy)
             GeometryReader { g in

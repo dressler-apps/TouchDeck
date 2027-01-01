@@ -180,7 +180,6 @@ struct AppPanel: View {
         switch modul {
         case .homeAssistant: messwerte.ha.meldung
         case .sq: messwerte.sq.meldung
-        case .spotify: SpotifyWeb.aktuell.angemeldet ? "angemeldet" : "Tasten"
         default: Plugins[modul.rawValue]?.status
         }
     }
@@ -192,13 +191,12 @@ struct AppPanel: View {
             switch modul {
             case .homeAssistant: HAVerbindung(store: store, ha: messwerte.ha)
             case .sq: SQVerbindung(store: store, sq: messwerte.sq)
-            case .spotify: SpotifyVerbindung(store: store)
             default:
                 if let p = Plugins[modul.rawValue], p.einstellungenSymbol != nil {
                     p.einstellungen()
                 } else {
                     Section {
-                        Text(modul == .teams ? "Keine Einstellungen. Teams-Aktionen wählst Du beim Belegen einer Taste."
+                        Text(Plugins[modul.rawValue]?.kacheln.isEmpty == true ? "Keine Einstellungen. Du wählst die Aktion beim Belegen einer Taste."
                              : "Keine Einstellungen. Die Kacheln stellst Du beim Bearbeiten ein.")
                             .foregroundStyle(.secondary)
                     }
@@ -439,42 +437,6 @@ private struct SQVerbindung: View {
             gefunden = await SQ.suchen()
             sucht = false
             if gefunden.isEmpty { hinweis = "Kein Pult gefunden. Ist es eingeschaltet und im selben Netz?" }
-        }
-    }
-}
-
-/// Anmeldung für die Spotify-Kachel. Die Tasten zur Steuerung brauchen sie nicht.
-private struct SpotifyVerbindung: View {
-    var store: ConfigStore
-    @AppStorage(Spotify.ausblendenSchluessel) private var ausblenden = false
-
-    var body: some View {
-        let web = SpotifyWeb.aktuell
-        Section("Fenster") {
-            Toggle("Spotify beim Anmelden und beim Start von TouchDeck ausblenden", isOn: $ausblenden)
-        }
-        Section("Einmal einrichten") {
-            Text("Nur für die Kachel „Spotify-Bibliothek“, mit Spotify Premium. Lege im Developer Dashboard eine App an (Web API), trage als Redirect URI die Adresse unten ein und kopiere die Client-ID hierher.")
-            Button("Developer Dashboard öffnen") { NSWorkspace.shared.open(URL(string: "https://developer.spotify.com/dashboard")!) }
-            LabeledContent("Redirect URI") {
-                Button(SpotifyWeb.rueckweg, systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(SpotifyWeb.rueckweg, forType: .string)
-                }
-                .buttonStyle(.link)
-            }
-        }
-        Section("Anmeldung") {
-            Uebernahmefeld(titel: "Client-ID", hinweis: "32 Zeichen", wert: store.config.spotifyClientID) { text in
-                store.aendern { $0.spotifyClientID = text.trimmingCharacters(in: .whitespacesAndNewlines) }
-            }
-            LabeledContent("Status", value: !web.meldung.isEmpty ? web.meldung : web.angemeldet ? "angemeldet" : "nicht angemeldet")
-            HStack {
-                if web.angemeldet { Button("Abmelden") { web.abmelden() } }
-                Spacer()
-                Button("Anmelden") { web.anmelden(clientID: store.config.spotifyClientID) }
-                    .disabled(store.config.spotifyClientID.isEmpty)
-            }
         }
     }
 }

@@ -1,3 +1,4 @@
+import TouchDeckKit
 import AppKit
 import Observation
 
@@ -21,6 +22,14 @@ enum SpotifyAktion: String, CaseIterable, Sendable {
 
 @MainActor @Observable
 final class Spotify {
+    static let aktuell = Spotify()
+
+    var regler: TastenRegler {
+        TastenRegler(name: "Spotify", wert: lautstaerke.map { Double($0) / 100 }, farbe: Theme.gruen) { [weak self] wert in
+            self?.lautstaerkeSetzen(Int((wert * 100).rounded()))
+        }
+    }
+
     private(set) var laeuft = false
     private(set) var spielt = false
     private(set) var stumm = false

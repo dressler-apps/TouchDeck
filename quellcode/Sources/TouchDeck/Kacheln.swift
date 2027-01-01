@@ -22,7 +22,6 @@ struct KachelView: View {
         case .laufwerke: LaufwerkeKachel(kachel: kachel)
         case .tasten: TastenfeldView(kachel: kachel)
         case .einzeltaste: EinzeltasteView()
-        case .spotify: SpotifyKachel(kachel: kachel)
         case .haWert: HAKachel(kachel: kachel)
         case .uhr: UhrKachel(kachel: kachel)
         case .sqFader: FaderKachel(kachel: kachel)

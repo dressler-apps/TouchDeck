@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckKit
 
 /// Was Spotify über die laufende Wiedergabe sagt, auch wenn sie auf einem anderen Gerät läuft.
 struct Wiedergabe: Equatable, Sendable {
@@ -76,8 +77,6 @@ private struct LaeuftAnsicht: View {
     /// Der Ton kommt aus diesem Mac: Die Balken folgen ihm dann wirklich.
     var hier: Bool
     @Environment(\.u) private var u
-    @Environment(ConfigStore.self) private var store
-    @Environment(Tastatur.self) private var tastatur
     @State private var lauf: Wiedergabe?
     @State private var danach: [SpotifyWeb.Eintrag] = []
 
@@ -87,8 +86,8 @@ private struct LaeuftAnsicht: View {
                 Label(lauf.map { $0.geraet.isEmpty ? "Spotify" : "Spielt auf " + $0.geraet } ?? (hier ? "Auf diesem Mac" : "Anderes Gerät"),
                       systemImage: "hifispeaker.fill")
                     .schrift(u, 1.6, .bold).foregroundStyle(Color(hex: 0x1ED760))
-                Text(lauf?.titel ?? tastatur.spotify.titel).schrift(u, 3, .heavy).lineLimit(1).minimumScaleFactor(0.5)
-                Text(lauf?.interpret ?? tastatur.spotify.interpret).schrift(u, 2.2, .bold).lineLimit(1)
+                Text(lauf?.titel ?? Spotify.aktuell.titel).schrift(u, 3, .heavy).lineLimit(1).minimumScaleFactor(0.5)
+                Text(lauf?.interpret ?? Spotify.aktuell.interpret).schrift(u, 2.2, .bold).lineLimit(1)
                 if let lauf {
                     Text(lauf.album + (lauf.jahr.isEmpty ? "" : " · " + lauf.jahr))
                         .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).lineLimit(1)
@@ -118,9 +117,9 @@ private struct LaeuftAnsicht: View {
             let web = SpotifyWeb.aktuell
             while !Task.isCancelled {
                 if web.angemeldet {
-                    let neu = await web.wiedergabe(store.config.spotifyClientID)
+                    let neu = await web.wiedergabe(SpotifyWerte.clientID)
                     // Die Warteschlange ändert sich mit dem Titel.
-                    if neu?.titel != lauf?.titel { danach = await web.warteschlange(store.config.spotifyClientID) ?? [] }
+                    if neu?.titel != lauf?.titel { danach = await web.warteschlange(SpotifyWerte.clientID) ?? [] }
                     lauf = neu
                 }
                 try? await Task.sleep(for: .seconds(5))
@@ -144,7 +143,7 @@ private struct LaeuftAnsicht: View {
         return HStack(spacing: u) {
             Spacer(minLength: 0)
             if m.verweigert && m.an {
-                knopf("Mikrofon nicht erlaubt ›", "mic.slash") { Freigaben.aktuell.zeigen() }
+                knopf("Mikrofon nicht erlaubt ›", "mic.slash") { Wirt.freigabenZeigen() }
             } else if m.an {
                 knopf((m.geraetName.isEmpty ? "Mikrofon" : m.geraetName) + " ›", "mic.fill") { m.wechseln() }
             } else {

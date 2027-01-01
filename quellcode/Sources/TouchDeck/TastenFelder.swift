@@ -64,23 +64,9 @@ struct TasteFelder: View {
         case .text:
             RohText(text: Binding { taste.ziel ?? "" } set: { taste.ziel = $0 }).frame(height: 120)
             Text("Dieser Text wird im vorderen Programm geschrieben.").font(.caption).foregroundStyle(.secondary)
-        case .spotify:
-            Picker("Aktion", selection: Binding { taste.ziel ?? "" } set: { taste.ziel = $0 }) {
-                ForEach(SpotifyAktion.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
-            }
-            if taste.ziel == SpotifyAktion.playlist.rawValue {
-                Uebernahmefeld(titel: "Playlist-Link", hinweis: "Teilen → Link kopieren", wert: taste.playlist ?? "") { text in
-                    guard let uri = Spotify.uri(text) else { return Dialog.melden("Das ist kein Link zu Spotify.") }
-                    taste.playlist = uri
-                }
-            }
         case .medien:
             Picker("Aktion", selection: Binding { taste.ziel ?? "" } set: { taste.ziel = $0 }) {
                 ForEach(MedienAktion.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
-            }
-        case .teams:
-            Picker("Aktion", selection: Binding { taste.ziel ?? "" } set: { taste.ziel = $0 }) {
-                ForEach(TeamsAktion.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
             }
         case .layout:
             Picker("Layout", selection: Binding { taste.ziel ?? "" } set: { id in
@@ -106,6 +92,12 @@ struct TasteFelder: View {
             Text("\(max((taste.tasten?.count ?? 1) - 1, 0)) Tasten im Ordner").foregroundStyle(.secondary)
         case .zurueck, .seiteVor, .seiteZurueck:
             Text("Hier gibt es nichts zu wählen.").foregroundStyle(.secondary)
+        default:
+            if let p = Plugins.fuer(taste.art) {
+                p.tasteEinstellungen(taste.art.rawValue, Binding { taste.daten } set: { taste.daten = $0 })
+            } else {
+                Text("Das Plugin dieser Taste fehlt. Die Belegung bleibt erhalten.").foregroundStyle(.secondary)
+            }
         }
     }
 

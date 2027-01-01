@@ -29,8 +29,6 @@ struct Config: Codable, Equatable {
     var haAdresse = ""
     /// IP-Adresse des Mischpults Allen & Heath SQ.
     var sqAdresse = ""
-    /// Client-ID der eigenen Spotify-App (kein Geheimnis); das Token liegt daneben.
-    var spotifyClientID = ""
     /// Ausgeschaltete Module (`Modul`); leer: alle an.
     var ohneModule: [String] = []
     /// Globale Einstellungen je Plugin.
@@ -145,7 +143,7 @@ struct Config: Codable, Equatable {
 }
 
 extension Config {
-    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter }
+    private enum AlteSchluessel: String, CodingKey { case profile, aktivesProfil, wetterOrt, wetterTage, flug, drohnenwetter, spotifyClientID }
 
     /// Bis 3.96 standen die Wettereinstellungen direkt in der Konfiguration.
     private static func altesWetter(_ decoder: Decoder) throws -> [String: String] {
@@ -186,10 +184,13 @@ extension Config {
         bildschirm = try c.decodeIfPresent(String.self, forKey: .bildschirm)
         haAdresse = try c.decodeIfPresent(String.self, forKey: .haAdresse) ?? ""
         sqAdresse = try c.decodeIfPresent(String.self, forKey: .sqAdresse) ?? ""
-        spotifyClientID = try c.decodeIfPresent(String.self, forKey: .spotifyClientID) ?? ""
         ohneModule = try c.decodeIfPresent([String].self, forKey: .ohneModule) ?? []
         pluginWerte = try c.decodeIfPresent([String: [String: String]].self, forKey: .pluginWerte) ?? [:]
         if pluginWerte["wetter"] == nil, case let alt = try Self.altesWetter(decoder), !alt.isEmpty { pluginWerte["wetter"] = alt }
+        let alte = try decoder.container(keyedBy: AlteSchluessel.self)
+        if pluginWerte["spotify"] == nil, let id = try alte.decodeIfPresent(String.self, forKey: .spotifyClientID), !id.isEmpty {
+            pluginWerte["spotify"] = ["clientID": id]
+        }
         seiten = try c.decodeIfPresent([Tastenfeld].self, forKey: .seiten) ?? Tastenplan.standard
         if seiten.isEmpty { seiten = [[:]] }
         // Bisher galten die Tasten für alle: Jedes Layout bekommt davon seine eigene Kopie.

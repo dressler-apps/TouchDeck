@@ -95,7 +95,7 @@ struct DashboardView: View {
                 let neben = tasten.map { $0.x >= 8 ? CGFloat(store.gezeigt.spalten - $0.x) / CGFloat(store.gezeigt.spalten) : 0 } ?? 0
                 Group {
                     if let kanal = regler.kanal { SQReglerAnzeige(kanal: kanal, partner: regler.partner, weg: regler.weg) }
-                    if let r = tastatur.lautregler { LautstaerkeAnzeige(quelle: r.quelle, name: r.name, wert: r.wert) }
+                    if let r = tastatur.lautregler { LautstaerkeAnzeige(farbe: r.regler.farbe, name: r.regler.name, wert: r.wert) }
                 }
                 .padding(.trailing, neben * breite)
             }
