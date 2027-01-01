@@ -104,9 +104,11 @@ private final class Deckfenster: NSPanel {
     /// Nur beim Bearbeiten, für Suchfelder und Titel.
     var nimmtEingaben = false
     var vollbild = false
+    /// Angeheftet fährt das Fenster über den Bildschirmrand hinaus.
+    var angeheftet = false
     /// Sonst schiebt macOS das Fenster unter die Menüleiste.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
-        vollbild ? frameRect : super.constrainFrameRect(frameRect, to: screen)
+        vollbild || angeheftet ? frameRect : super.constrainFrameRect(frameRect, to: screen)
     }
     override var canBecomeKey: Bool { nimmtEingaben }
     override var canBecomeMain: Bool { false }
@@ -134,6 +136,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Die Menüleiste ist gerade verdeckt; Fensterlage davor.
     private var verdeckt = false
     private var vorDemVerdecken: NSRect?
+    private lazy var anheftung = Anheftung(fenster: fenster)
+    /// Fensterlage vor dem Anheften.
+    private var vorDemAnheften: NSRect?
     private var titelleiste: NSTitlebarAccessoryViewController?
     private weak var tastatur: Tastatur?
     private var fenster: NSWindow!
@@ -162,6 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         vollbild.menueZeigen = { [weak self] in self?.vollbildMenue() }
         vollbildBeobachten()
         menueleisteBeobachten()
+        anheftungEinrichten()
         freigabenEinrichten()
         if store.ersterStart { einrichtungZeigen() }
         freigabeFuehren()
@@ -225,6 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Hochkant füllt das Fenster den Bildschirm, sonst wird es darauf eingepasst.
     private func aufBildschirm() {
         if vollbild.aktiv || verdeckt { return fuellen() }
+        defer { anheftung.ausrichten() }
         guard let schirm = TouchEingabe.schirm(store.config.bildschirm ?? "") else { return }
         let platz = schirm.visibleFrame
         if store.config.layout.istHochkant {
@@ -375,6 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fenster.contentMinSize = hochkant ? NSSize(width: 480, height: 768) : NSSize(width: 960, height: 360)
         // Im Vollbild zählt nur der Bildschirm; das Format gilt wieder für das Fenster danach.
         if vollbild.aktiv || verdeckt { return fuellen() }
+        defer { anheftung.ausrichten() }
         if hochkant {
             fenster.contentResizeIncrements = NSSize(width: 1, height: 1)
             // Auf dem Touch-Display füllt das Fenster den ganzen Schirm.
@@ -442,6 +450,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func zeigen() {
+        anheftung.sofortOeffnen()
         fenster.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -462,6 +471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Punkt(l.name, an: l.id == store.config.layout.id) { [editor] in editor.waehlen(l.id) }
         }))
         eintrag("Vollbild", #selector(vollbildUmschalten), an: vollbild.aktiv)
+        menu.addItem(anheftenMenue())
         eintrag("Mac-Menüleiste verdecken", #selector(menueleisteUmschalten), an: store.config.ohneMenueleiste)
         eintrag("Bearbeiten", #selector(layoutBearbeiten), an: editor.aktiv)
         eintrag("Einstellungen …", #selector(einstellungenZeigen))
@@ -509,12 +519,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let oben = deck.frame.maxY
                 deck.setContentSize(NSSize(width: breite, height: (breite * inhalt.height / inhalt.width).rounded()))
                 deck.setFrameTopLeftPoint(NSPoint(x: min(deck.frame.minX, platz.maxX - deck.frame.width), y: oben))
+                anheftung.ausrichten()
             }
             NSApp.activate(ignoringOtherApps: true)
             deck.makeKeyAndOrderFront(nil)
         } else {
             if let alt = vorDemBearbeiten { deck.setFrame(alt, display: true) }
             vorDemBearbeiten = nil
+            anheftung.ausrichten()
             deck.makeFirstResponder(nil)
             // Die Tastatur zurückgeben, damit Kürzel wieder im Programm davor landen.
             if deck.isKeyWindow {
@@ -527,7 +539,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func ebeneSetzen() {
         // Im Vollbild liegt das Deck auch über Menüleiste und Dock seines Bildschirms.
-        fenster.level = vollbild.aktiv || verdeckt ? .statusBar : store.config.immerImVordergrund ? .floating : .normal
+        fenster.level = vollbild.aktiv || verdeckt ? .statusBar : store.config.immerImVordergrund || anheftung.aktiv ? .floating : .normal
         Dialog.ueber = fenster.level
         Dialog.deck = fenster
     }
@@ -552,7 +564,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func vollbildSetzen(_ an: Bool) {
         guard an != vollbild.aktiv, let deck = fenster as? Deckfenster else { return }
         // Vollbild geht vom normalen Fenster aus.
-        if an { menueleisteSetzen(false) }
+        if an {
+            // In dieser Reihenfolge: Ohne verdeckte Menüleiste heftet sich das Deck sonst wieder an.
+            menueleisteSetzen(false)
+            anheftungLoesen()
+        }
         if an {
             vorDemVollbild = vorDemBearbeiten ?? deck.frame
             // Die Vollbildgröße soll nicht als Fensterlage gemerkt werden.
@@ -579,6 +595,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menueleisteSetzen(store.config.ohneMenueleiste)
         }
         deck.orderFrontRegardless()
+        anheftungAbgleichen()
     }
 
     // MARK: Menüleiste verdecken
@@ -593,6 +610,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Anders als im Vollbild bleibt das Fenster, wie es ist; es liegt nur über der Menüleiste.
     private func menueleisteSetzen(_ an: Bool) {
         guard an != verdeckt, !vollbild.aktiv, let deck = fenster as? Deckfenster else { return }
+        if an { anheftungLoesen() }
         verdeckt = an
         // Sonst schöbe macOS das Fenster wieder unter die Menüleiste.
         deck.vollbild = an
@@ -607,11 +625,94 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             formatSetzen(store.gezeigt.format ?? "8:3")
         }
         deck.orderFrontRegardless()
+        anheftungAbgleichen()
     }
 
     @objc private func menueleisteUmschalten() {
         if vollbild.aktiv { vollbildSetzen(false) }
         store.aendern { $0.ohneMenueleiste.toggle() }
+    }
+
+    // MARK: An den Bildschirmrand heften
+
+    private func anheftungEinrichten() {
+        anheftung.schirm = { [weak self] in
+            guard let self else { return nil }
+            // Eingefahren hat das Fenster keinen Bildschirm; dann zählt, wo es zuletzt lag.
+            let mitte = NSPoint(x: self.fenster.frame.midX, y: self.fenster.frame.midY)
+            return TouchEingabe.schirm(self.store.config.bildschirm ?? "") ?? self.fenster.screen
+                ?? NSScreen.screens.first { $0.frame.contains(mitte) } ?? NSScreen.main
+        }
+        anheftung.gehalten = { [weak self] in
+            guard let self else { return false }
+            // Nach einem Tipper springt der Zeiger zurück; am Touchscreen bleibt das Deck deshalb noch etwas offen.
+            return self.editor.aktiv || Tippen.empfaenger != nil && self.fenster.isKeyWindow
+                || Date().timeIntervalSince(self.touch.zuletztBeruehrt) < 8
+        }
+        anheftung.vorEinfahren = { Tippen.beenden() }
+        anheftung.animiert = { [store] in store.config.animationen }
+        anheftungBeobachten()
+    }
+
+    private func anheftungBeobachten() {
+        withObservationTracking { _ = store.config.angeheftet } onChange: { [weak self] in
+            Task { @MainActor in self?.anheftungBeobachten() }
+        }
+        anheftungAbgleichen()
+    }
+
+    /// Vollbild und verdeckte Menüleiste füllen den Bildschirm und gehen deshalb vor.
+    private func anheftungAbgleichen() {
+        let soll = vollbild.aktiv || verdeckt ? nil : store.config.angeheftet
+        guard soll != anheftung.rand, let deck = fenster as? Deckfenster else { return }
+        guard let soll else {
+            anheftungLoesen()
+            formatSetzen(store.gezeigt.format ?? "8:3")
+            return aufBildschirm()
+        }
+        if !anheftung.aktiv {
+            vorDemAnheften = vorDemBearbeiten ?? deck.frame
+            // Die Lage am Rand soll nicht als Fensterlage gemerkt werden.
+            deck.setFrameAutosaveName("")
+            deck.angeheftet = true
+            // Das Deck erscheint auf dem Schreibtisch, auf dem gerade gearbeitet wird, auch neben Vollbildprogrammen.
+            deck.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        }
+        anheftung.anheften(an: soll)
+        ebeneSetzen()
+    }
+
+    /// Zurück zum normalen Fenster an seinem alten Platz; die Einstellung bleibt.
+    private func anheftungLoesen() {
+        guard anheftung.aktiv, let deck = fenster as? Deckfenster else { return }
+        anheftung.loesen()
+        deck.angeheftet = false
+        deck.collectionBehavior = []
+        if let alt = vorDemAnheften {
+            // Beim Bearbeiten bleibt das Fenster groß; an den alten Platz geht es danach.
+            if vorDemBearbeiten != nil { vorDemBearbeiten = alt } else { deck.setFrame(alt, display: true) }
+        }
+        vorDemAnheften = nil
+        deck.setFrameAutosaveName("TouchDeck.Fenster")
+        ebeneSetzen()
+    }
+
+    private func anheftenMenue() -> NSMenuItem {
+        let gewaehlt = store.config.angeheftet
+        func punkt(_ titel: String, _ rand: Bildschirmrand?) -> NSMenuItem {
+            Punkt(titel, an: gewaehlt == rand) { [weak self] in self?.anheften(rand) }
+        }
+        return Punkt.unter("An den Bildschirmrand heften",
+                           [punkt("Aus", nil), .separator()] + Bildschirmrand.allCases.map { punkt($0.name, $0) })
+    }
+
+    /// Aus dem Menü gewählt soll es sofort gelten; was den Bildschirm füllt, geht dafür aus.
+    private func anheften(_ rand: Bildschirmrand?) {
+        if rand != nil { vollbildSetzen(false) }
+        store.aendern {
+            $0.angeheftet = rand
+            if rand != nil { $0.ohneMenueleiste = false }
+        }
     }
 
     private func fuellen() {

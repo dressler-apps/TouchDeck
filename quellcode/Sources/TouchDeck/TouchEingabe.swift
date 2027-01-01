@@ -45,6 +45,8 @@ final class TouchEingabe {
     @ObservationIgnored private var warten: Task<Void, Never>?
     /// Was jeder aufliegende Finger gerade bedient.
     private var finger: [Int: Rolle] = [:]
+    /// Letzte Berührung; nach jeder springt der Zeiger an seinen alten Platz zurück.
+    @ObservationIgnored private(set) var zuletztBeruehrt = Date.distantPast
     private enum Rolle { case maus, ziel(TouchZug), ohne }
 
     struct Kontakt: Equatable {
@@ -298,6 +300,7 @@ final class TouchEingabe {
             }
             finger[nummer] = nil
         }
+        if !liegen.isEmpty { zuletztBeruehrt = Date() }
         for k in kontakte where k.gedrueckt {
             let p = ort(k)
             switch finger[k.nummer] {

@@ -11,6 +11,7 @@ Beim ersten Start öffnet sich die Einrichtung. Später erreichst Du sie über *
 - **Bildschirm:** TouchDeck öffnet auf dem gewählten Bildschirm, auch wenn er erst nach dem Start bereit ist. Im Format „hochkant“ füllt das Fenster ihn aus.
 - **Wetter:** Ort und Anzahl der Vorhersagetage. Zunächst ist die Stadt Deiner Zeitzone eingetragen.
 - **Beim Anmelden starten** und **Immer im Vordergrund** findest Du unter „Allgemein“.
+- **An den Bildschirmrand heften** (Menü oder Einstellungen → Allgemein): Das Deck verschwindet am linken, rechten, oberen oder unteren Rand, nur eine kleine Lasche bleibt. Mit der Maus darauf (oder per Tipp) fährt es herein und verschwindet wieder, sobald die Maus es verlässt. Beim Bearbeiten bleibt es offen. Im Vollbild und bei verdeckter Menüleiste ruht die Funktion.
 - **Mac-Menüleiste verdecken** (Menü oder Einstellungen → Allgemein): Das Fenster füllt den Bildschirm samt Menüleiste, sieht sonst aus wie immer.
 - **Vollbild:** Der Knopf „Vollbild“ in der Titelleiste (oder im Menü) füllt den ganzen Bildschirm, ohne Titel- und Menüleiste. Mit **Im Vollbild starten** bleibt das so. Im Vollbild stehen oben rechts im Deck drei kleine Zeichen: **Bearbeiten** (Stift), **Vollbild beenden** (Pfeile, nur jetzt oder dauerhaft) und **Menü** (Zahnrad).
 

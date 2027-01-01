@@ -12,6 +12,8 @@ struct Config: Codable, Equatable {
     var vollbild = false
     /// Das Fenster deckt die Menüleiste seines Bildschirms ab, mit Titelleiste.
     var ohneMenueleiste = false
+    /// Das Deck fährt an diesem Rand ein, bis auf eine Lasche; `nil`: normales Fenster.
+    var angeheftet: Bildschirmrand?
     /// Anordnungen der linken Seite und welche gerade gezeigt wird.
     var layouts: [Layout]
     var aktivesLayout = "" {
@@ -161,6 +163,7 @@ extension Config {
 
         vollbild = try c.decodeIfPresent(Bool.self, forKey: .vollbild) ?? false
         ohneMenueleiste = try c.decodeIfPresent(Bool.self, forKey: .ohneMenueleiste) ?? false
+        angeheftet = try c.decodeIfPresent(Bildschirmrand.self, forKey: .angeheftet)
         aktivesLayout = try c.decodeIfPresent(String.self, forKey: .aktivesLayout) ?? ""
         vorlagen = try c.decodeIfPresent([Layout].self, forKey: .vorlagen) ?? []
         if let l = try c.decodeIfPresent([Layout].self, forKey: .layouts), !l.isEmpty {

@@ -123,6 +123,12 @@ struct AppPanel: View {
         Section {
             Toggle("Beim Anmelden starten", isOn: Binding { autostart } set: { autostartSetzen($0) })
             Toggle("Immer im Vordergrund", isOn: wert(\.immerImVordergrund))
+            Picker("An den Bildschirmrand heften", selection: wert(\.angeheftet)) {
+                Text("aus").tag(Bildschirmrand?.none)
+                ForEach(Bildschirmrand.allCases, id: \.self) { Text($0.name).tag(Bildschirmrand?.some($0)) }
+            }
+            Text("Nur eine kleine Lasche bleibt sichtbar; mit der Maus darauf fährt das Deck herein. Gilt nicht im Vollbild und bei verdeckter Menüleiste.")
+                .font(.caption).foregroundStyle(.secondary)
             Toggle("Mac-Menüleiste verdecken", isOn: wert(\.ohneMenueleiste))
             Text("Das Fenster füllt den Bildschirm samt Menüleiste und behält seine Titelleiste.")
                 .font(.caption).foregroundStyle(.secondary)
