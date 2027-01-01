@@ -32,6 +32,8 @@ final class Messwerte {
         "mac.leistung": "Stromverbrauch Mac", "mac.luefter": "Lüfter", "mac.laufzeit": "Laufzeit seit dem Start",
         "ssd.temperatur": "SSD-Temperatur", "wlan.signal": "WLAN-Empfang", "netz.ping": "Ping ins Internet",
         "netz.empfang": "Netzwerk Empfang", "netz.senden": "Netzwerk Senden",
+        "akku.stand": "Akku-Ladestand", "akku.zustand": "Akku lädt/entlädt", "akku.gesundheit": "Batteriegesundheit",
+        "akku.laden": "Akku-Ladeleistung", "akku.entladen": "Akku-Stromverbrauch",
     ]
 
     /// 60 s bei einem Wert je Sekunde.
@@ -138,6 +140,7 @@ final class Messwerte {
 
         netzMessen(&neu)
         weitereMessen(&neu)
+        akkuMessen(&neu)
         werte = neu
         for (id, g) in neu {
             verlaeufe[id] = Array(((verlaeufe[id] ?? []) + [g.roh]).suffix(Self.laenge))
@@ -185,6 +188,23 @@ final class Messwerte {
                 neu["cpu.programm"] = Groesse(zahl: ganz(last), einheit: "% \(teile[1])", zweitText: "\(teile[1]) \(ganz(last)) %",
                                               farbe: Theme.cyan, roh: last, skala: max(100, last))
             }
+        }
+    }
+
+    /// Nur am MacBook; ohne eingebauten Akku bleiben alle Werte weg.
+    private func akkuMessen(_ neu: inout [String: Groesse]) {
+        guard var akku = Quellen.akku() else { return }
+        // IOKit frischt die Leistung nur einmal je Minute auf, der SMC sofort. Er zählt hier nur beim Entladen;
+        // was der Schlüssel beim Laden meldet, ist nicht geprüft.
+        if akku.zustand == .entlaedt, let watt = smc?.wert("PPBR"), watt > 0 { akku.watt = -watt }
+        neu.merge(akku.groessen()) { $1 }
+        // Die Gesundheit ändert sich über Wochen, einmal je Stunde genügt.
+        befehl("akku", alle: 3600, "/usr/sbin/system_profiler", ["SPPowerDataType", "-json"])
+        if let (wert, zyklen) = ausgaben["akku"].flatMap(MacAkku.gesundheit) {
+            // Unter 80 % empfiehlt Apple den Austausch.
+            var groesse = prozent(wert, name: "Gesundheit", farbe: wert < 80 ? Theme.orange : Theme.gruen)
+            groesse.zusatz = zyklen.map { "\($0) Ladezyklen" }
+            neu["akku.gesundheit"] = groesse
         }
     }
 
