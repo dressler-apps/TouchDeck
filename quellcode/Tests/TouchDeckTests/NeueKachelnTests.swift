@@ -4,6 +4,11 @@ import Testing
 @testable import SynologyPlugin
 @testable import DevonthinkPlugin
 @testable import TouchDeck
+@testable import ZwischenablagePlugin
+@testable import ProgrammePlugin
+@testable import DownloadsPlugin
+@testable import TimeMachinePlugin
+@testable import AkkuPlugin
 @testable import AbfahrtenPlugin
 @testable import TimerPlugin
 

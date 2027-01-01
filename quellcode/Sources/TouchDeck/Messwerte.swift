@@ -117,7 +117,7 @@ final class Messwerte {
 
     private func wetterPruefen() {
         if store.config.moeglicheKacheln.contains(where: { [.wetter, .regenradar, .luft].contains($0.typ) }) { wetter.pruefen(ortsname: store.config.wetterOrt) }
-        if store.config.moeglicheKacheln.contains(where: { $0.typ == .zwischenablage }) { Zwischenablage.aktuell.pruefen() }
+        Plugins.takt(Set(store.config.moeglicheKacheln.filter { store.config.angebot($0.typ) }.map(\.typ.rawValue)))
     }
 
     private func haPruefen() {

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TouchDeckKit
 
 /// Time Machine über `tmutil`: Stand je Ziel, Sicherung starten und abbrechen. Alles ohne Administratorrechte.
 struct TimeMachineStand: Equatable, Sendable {
@@ -110,7 +111,7 @@ struct TimeMachineStand: Equatable, Sendable {
 
 struct TimeMachineKachel: View {
     @Environment(\.u) private var u
-    var kachel: Kachel
+    var daten: KachelDaten
     @State private var stand: TimeMachineStand?
     /// Gerade gestartet oder abgebrochen: bis der neue Stand da ist.
     @State private var wartet = false
@@ -118,7 +119,7 @@ struct TimeMachineKachel: View {
     var body: some View {
         Glas {
             VStack(alignment: .leading, spacing: 0.6 * u) {
-                Ueberschrift(text: kachel.titel ?? "Time Machine")
+                Ueberschrift(text: daten.titel ?? "Time Machine")
                 if let stand {
                     if stand.ziele.isEmpty { Text("nicht eingerichtet").schrift(u, 1.8).foregroundStyle(Theme.gedimmt) }
                     ScrollView {
@@ -141,7 +142,7 @@ struct TimeMachineKachel: View {
             }
         }
         // Der Stand wird regelmäßig neu gelesen; damit wird auch die Frist neu geprüft.
-        .overlay { if stand?.zuletztGescheitert == true || stand?.alarm(.now, nach: kachel.warnTage ?? KachelDaten.warnTageVorgabe) == true { Blinken() } }
+        .overlay { if stand?.zuletztGescheitert == true || stand?.alarm(.now, nach: daten.warnTageWirksam) == true { Blinken() } }
         .task {
             while !Task.isCancelled {
                 await lesen()
@@ -160,7 +161,7 @@ struct TimeMachineKachel: View {
         // Älter als drei Tage fällt auf.
         let farbe = z.letzte.map { -$0.timeIntervalSinceNow > 3 * 86400 ? Theme.rot : Theme.gruen } ?? Theme.gedimmt
         let sichert = stand.laeuft && stand.aktiv == z.id
-        let rot = !sichert && z.schlecht(.now, nach: kachel.warnTage ?? KachelDaten.warnTageVorgabe)
+        let rot = !sichert && z.schlecht(.now, nach: daten.warnTageWirksam)
         return HStack(spacing: u) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(z.name).schrift(u, 1.7, .bold)

@@ -12,7 +12,8 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
         .teams: "Microsoft Teams", .drohne: "Drohnenwetter (Flugampel)",
     ]
     /// Gewohnte Reihenfolge in Einstellungen und Menü; unbekannte Plugins folgen danach.
-    private static let reihenfolge = ["homeAssistant", "sq", "claude", "spotify", "teams", "drohne", "devonthink", "synology", "nachrichten", "timer", "kalender", "abfahrten"]
+    private static let reihenfolge = ["homeAssistant", "sq", "claude", "spotify", "teams", "drohne", "devonthink", "synology", "nachrichten", "timer", "kalender", "abfahrten",
+                                      "zwischenablage", "programme", "downloads", "timemachine", "akku", "ton"]
 
     static var allCases: [Modul] {
         let da = Set(eingebaut.keys.map(\.rawValue)).union(Verzeichnis.module.keys)

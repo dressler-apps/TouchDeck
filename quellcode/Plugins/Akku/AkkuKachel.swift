@@ -1,5 +1,6 @@
 import IOKit
 import SwiftUI
+import TouchDeckKit
 
 /// Akkustand von Tastatur, Maus und Trackpad. Geräte, die dem Mac keinen Stand melden, erscheinen nicht.
 struct Akkustand: Equatable, Identifiable {
@@ -23,13 +24,13 @@ struct Akkustand: Equatable, Identifiable {
 
 struct AkkuKachel: View {
     @Environment(\.u) private var u
-    var kachel: Kachel
+    var daten: KachelDaten
     @State private var geraete: [Akkustand] = []
 
     var body: some View {
         Glas {
             VStack(alignment: .leading, spacing: 0.8 * u) {
-                Ueberschrift(text: kachel.titel ?? "Akku")
+                Ueberschrift(text: daten.titel ?? "Akku")
                 if geraete.isEmpty {
                     Text("kein Gerät meldet einen Stand").schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
                 }

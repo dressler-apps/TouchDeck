@@ -82,21 +82,6 @@ struct ModulFelder: View {
             }
         case .uhr:
             Text("Die Uhr hat nichts einzustellen.").foregroundStyle(.secondary)
-        case .zwischenablage:
-            Section("Inhalt") {
-                Text("Antippen kopiert einen Eintrag erneut. Die Liste steht nur im Arbeitsspeicher; Einträge aus Passwortprogrammen, die als vertraulich markiert sind, fehlen.")
-                    .foregroundStyle(.secondary)
-            }
-            Section("Aussehen") { titel }
-        case .programme:
-            Section("Verhalten") { Text("Gedrückt halten beendet ein Programm, nach Rückfrage.").foregroundStyle(.secondary) }
-            Section("Aussehen") { titel }
-        case .downloads:
-            Section("Verhalten") { Text("Antippen öffnet, gedrückt halten zeigt die Datei im Finder.").foregroundStyle(.secondary) }
-            Section("Aussehen") { titel }
-        case .timemachine:
-            warnung("Gilt für jedes Ziel einzeln: Ist eines überfällig, blinkt die Kachel.")
-            Section("Aussehen") { titel }
         case .spotify:
             Section("Bibliothek zeigt") {
                 ForEach(SpotifyKachel.Reiter.allCases, id: \.self) { r in
@@ -115,9 +100,6 @@ struct ModulFelder: View {
             }
         case .regenradar, .luft:
             Section("Inhalt") { Text("Gilt für den Ort, der unter „Wetter“ eingetragen ist.").foregroundStyle(.secondary) }
-            Section("Aussehen") { titel }
-        case .ton:
-            Section("Inhalt") { Toggle("Nur regelbare Geräte zeigen", isOn: schalter("regelbar")) }
             Section("Aussehen") { titel }
         case .akku:
             Section("Aussehen") { titel }

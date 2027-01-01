@@ -173,6 +173,10 @@ enum Plugins {
         eintraege.removeAll { $0.datei == datei }
     }
 
+    static func takt(_ typen: Set<String>) {
+        for p in geladen.values { p.takt(typen) }
+    }
+
     static func anmelden(_ plugin: TouchDeckPlugin) {
         geladen[plugin.kennung] = plugin
         Verzeichnis.anmelden(plugin.kennung, name: plugin.name, kacheln: plugin.kacheln, grundstock: plugin.grundstock)

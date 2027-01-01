@@ -1,5 +1,9 @@
 # Release Log
 
+## 3.96 – 01.01.2027
+### Neu
+- Eigene Plugins mit Schalter und Version: Zwischenablage, Programme nach Last, Downloads, Time Machine, Akkustand, Lautstärke
+
 ## 3.95 – 01.01.2027
 ### Neu
 - „Kalender und Termine“ ist ein eigenes Plugin, mit Schalter und Version

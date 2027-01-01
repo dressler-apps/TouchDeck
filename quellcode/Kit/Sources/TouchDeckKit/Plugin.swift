@@ -73,6 +73,8 @@ public struct KachelDaten: Sendable, Equatable {
     open var kacheln: [KachelArt] { [] }
     /// Gehört zur Grundausstattung und ist auch bei einer neuen Installation eingeschaltet.
     open var grundstock: Bool { false }
+    /// Alle zwei Sekunden, mit den Kachelarten aller Layouts: für Daten, die auch unsichtbar gesammelt werden.
+    open func takt(_ typen: Set<String>) {}
     /// Gebrauchte Freigaben, solange eine seiner Kacheln im Layout ist: „netz“, „vollzugriff“, „kontakte“.
     open var freigaben: Set<String> { [] }
 

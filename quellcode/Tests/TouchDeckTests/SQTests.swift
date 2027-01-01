@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Testing
 @testable import TouchDeck
+@testable import AkkuPlugin
 @testable import KalenderPlugin
 
 @Test func sqRahmen() {
