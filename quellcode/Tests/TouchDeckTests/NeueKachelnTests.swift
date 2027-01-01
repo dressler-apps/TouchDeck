@@ -255,6 +255,13 @@ import Testing
     #expect(v?.name == "Volume 1" && v?.anteil == 0.25)
 }
 
+/// Die Reihenfolge folgt dem angezeigten Namen, nicht der Kennung.
+@Test func pluginsStehenAlphabetisch() {
+    let namen = ["a": "Zwischenablage", "b": "Übersicht", "c": "akkustand", "d": "Timer", "e": "Wetter", "g": "Timer"]
+    #expect(Modul.sortiert(namen).map(\.rawValue) == ["c", "d", "g", "b", "e", "a"])
+    #expect(Modul.sortiert([:]).isEmpty)
+}
+
 @MainActor @Test func neuFolgtDenModulen() {
     anmelden()
     #expect(Kachel.Typ("synology").gruppe == .modul(Modul(rawValue: "synology")) && Kachel.Typ.sqBank.gruppe == .modul(.sq))

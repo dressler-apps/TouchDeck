@@ -1,3 +1,5 @@
+import Foundation
+
 /// Besondere Funktionen, die sich ein- und ausschalten lassen. Ausgeschaltet tauchen sie in keiner Auswahl auf,
 /// bauen keine Verbindung auf und fragen keine Freigaben ab; vorhandene Kacheln und Tasten bleiben erhalten.
 struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
@@ -11,13 +13,21 @@ struct Modul: RawRepresentable, Hashable, Identifiable, Sendable {
         .homeAssistant: "Home Assistant", .sq: "Mischpult Allen & Heath SQ", .spotify: "Spotify",
         .teams: "Microsoft Teams",
     ]
-    /// Gewohnte Reihenfolge in Einstellungen und Menü; unbekannte Plugins folgen danach.
-    private static let reihenfolge = ["homeAssistant", "sq", "claude", "spotify", "teams", "wetter", "devonthink", "synology", "nachrichten", "timer", "kalender", "abfahrten",
-                                      "zwischenablage", "programme", "downloads", "timemachine", "akku", "ton"]
 
+    /// Alle Funktionen, in Einstellungen und Menü „+ Neu“ alphabetisch nach ihrem Namen.
     static var allCases: [Modul] {
-        let da = Set(eingebaut.keys.map(\.rawValue)).union(Verzeichnis.module.keys)
-        return (reihenfolge.filter(da.contains) + da.subtracting(reihenfolge).sorted()).map(Modul.init(rawValue:))
+        let feste = Dictionary(uniqueKeysWithValues: eingebaut.map { ($0.key.rawValue, $0.value) })
+        return sortiert(Verzeichnis.module.merging(feste) { _, fest in fest })
+    }
+
+    /// Sortiert Kennungen nach den zugehörigen Namen, wie im Finder: Groß- und Kleinschreibung zählt nicht,
+    /// Umlaute stehen bei ihrem Grundbuchstaben. Bei gleichem Namen entscheidet die Kennung.
+    static func sortiert(_ namen: [String: String]) -> [Modul] {
+        namen.sorted { a, b in
+            let vergleich = a.value.localizedStandardCompare(b.value)
+            return vergleich == .orderedSame ? a.key < b.key : vergleich == .orderedAscending
+        }
+        .map { Modul(rawValue: $0.key) }
     }
 
     var name: String { Self.eingebaut[self] ?? Verzeichnis.module[rawValue] ?? rawValue }
