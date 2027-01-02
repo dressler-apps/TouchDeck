@@ -10,7 +10,7 @@ struct SpotifyKachel: View {
     var daten: KachelDaten
 
     enum Reiter: String, CaseIterable {
-        case playlists, alben, kuenstler, schlange, suche, geraete
+        case playlists, alben, kuenstler, schlange, suche, geraete, warteschlange
 
         var name: String {
             switch self {
@@ -20,12 +20,13 @@ struct SpotifyKachel: View {
             case .schlange: "Als Nächstes"
             case .suche: "Suche"
             case .geraete: "Geräte"
+            case .warteschlange: "Warteschlange"
             }
         }
 
         /// Gewählte Reiter in der gespeicherten Reihenfolge; ohne Angabe alle.
         static func gezeigt(_ wahl: [String]?) -> [Reiter] {
-            guard let wahl else { return [.alben, .kuenstler, .playlists, .suche, .schlange, .geraete] }
+            guard let wahl else { return [.alben, .kuenstler, .playlists, .warteschlange, .suche, .schlange, .geraete] }
             var gesehen = Set<Reiter>()
             return wahl.compactMap(Reiter.init).filter { gesehen.insert($0).inserted }
         }
@@ -53,7 +54,12 @@ struct SpotifyKachel: View {
         case gesucht(String)
         /// Eine Zeile im Raster.
         case reihe([SpotifyWeb.Eintrag])
+        /// Titel der eigenen Warteschlange und darüber ihre Knöpfe.
+        case eingereiht(SpotifyWeb.Eintrag)
+        case warteschlangenKopf
     }
+    /// „Leeren“ braucht einen zweiten Tipp.
+    @State private var wirklichLeeren = false
     @Environment(\.bausteinID) private var baustein
     /// Zählt Bedienungen ohne Zustandswechsel, etwa Blättern.
     @State private var bedient = 0
@@ -232,6 +238,7 @@ struct SpotifyKachel: View {
         VStack(spacing: 0.6 * u) {
             if anzeige {
                 kopf
+                if !web.meldung.isEmpty { Text(web.meldung).schrift(u, 1.4).foregroundStyle(Theme.orange).lineLimit(2) }
                 SpotifyAnzeige(ansicht: ansicht) { gewaehlt = .geraete }
                     .environment(\.u, u * ansicht.schrift.faktor)
             } else if !web.angemeldet {
@@ -253,7 +260,9 @@ struct SpotifyKachel: View {
                     let u = lu
                     let spalten = max(2, Int(g.size.width / (17 * u)))
                     let zelle = (g.size.width - CGFloat(spalten - 1) * u) / CGFloat(spalten)
-                    let posten = stoebern.darstellung == .raster ? raster(liste, spalten) : liste
+                    let eigene = jetzt == .warteschlange && weg.isEmpty
+                    let inhalt = !eigene ? liste : web.eigene.isEmpty ? [] : [.warteschlangenKopf] + web.eigene.map(Posten.eingereiht)
+                    let posten = stoebern.darstellung == .raster ? raster(inhalt, spalten) : inhalt
                     // Große Ziele; nur bei wenigen Einträgen werden die Zeilen höher.
                     let hoehe = max(7 * u, min(g.size.height / CGFloat(max(posten.count, 6)), 9 * u))
                     if posten.isEmpty {
@@ -267,6 +276,7 @@ struct SpotifyKachel: View {
                             switch p {
                             case .kopf: 2.8 * u
                             case .seite: 13 * u
+                            case .warteschlangenKopf: 5.4 * u
                             case .gruppen, .mehr, .gesucht: 5.4 * u
                             case .reihe: zelle + 5.4 * u
                             default: hoehe
@@ -287,6 +297,8 @@ struct SpotifyKachel: View {
                                            gewaehlt: gruppe) { gruppe = $0 }
                             case let .mehr(art): mehrZeile(art)
                             case let .gesucht(text): gesuchtZeile(text)
+                            case let .eingereiht(e): eingereihtZeile(e, hoehe)
+                            case .warteschlangenKopf: warteschlangenKopf
                             case let .reihe(eintraege):
                                 HStack(alignment: .top, spacing: u) {
                                     ForEach(eintraege) { e in kachelbild(e, zelle) }
@@ -306,6 +318,7 @@ struct SpotifyKachel: View {
         if laedt { return "lädt …" }
         if let ladefehler { return ladefehler + " – antippen, um es erneut zu versuchen" }
         if jetzt == .suche && weg.isEmpty && suchwort.count < 2 { return "Suchwort eingeben" }
+        if jetzt == .warteschlange { return "Noch leer. Mit + an einem Titel oder Album einreihen." }
         if jetzt == .geraete { return "Spotify meldet kein Gerät. Lautsprecher einmal kurz benutzen, dann erneut öffnen." }
         return "nichts gefunden"
     }
@@ -336,7 +349,7 @@ struct SpotifyKachel: View {
                         }
                 }
             }
-            if !anzeige && jetzt != .suche {
+            if !anzeige && jetzt != .suche && jetzt != .warteschlange {
                 knopf("arrow.clockwise") {
                     web.vergessen()
                     versuch += 1
@@ -344,6 +357,69 @@ struct SpotifyKachel: View {
                 .accessibilityLabel("Aktualisieren")
             }
         }
+    }
+
+    // MARK: Eigene Warteschlange
+
+    private var warteschlangenKopf: some View {
+        HStack(spacing: u) {
+            Label("Abspielen", systemImage: "play.fill").schrift(u, 1.7, .bold).lineLimit(1).foregroundStyle(.black)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Capsule().fill(Color(hex: 0x1ED760))).contentShape(Capsule())
+                .onTapGesture {
+                    guard let uri = web.warteschlangenURI else { return }
+                    Spotify.aktuell.abspielen(uri)
+                    if !Sperre.aktiv && stoebern.nachStart == .anzeige { zurAnzeige() }
+                }
+            Label(wirklichLeeren ? "Wirklich leeren?" : "Leeren", systemImage: "trash")
+                .schrift(u, 1.7, .bold).lineLimit(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Capsule().fill(wirklichLeeren ? Theme.rot.opacity(0.7) : .white.opacity(0.1)))
+                .contentShape(Capsule())
+                .onTapGesture {
+                    if wirklichLeeren { Task { await web.leeren(id) } }
+                    wirklichLeeren.toggle()
+                }
+                .task(id: wirklichLeeren) {
+                    guard wirklichLeeren else { return }
+                    try? await Task.sleep(for: .seconds(4))
+                    if !Task.isCancelled { wirklichLeeren = false }
+                }
+        }
+    }
+
+    private func eingereihtZeile(_ e: SpotifyWeb.Eintrag, _ hoehe: CGFloat) -> some View {
+        let u = lu
+        let laeuft = e.uri == Spotify.aktuell.wiedergabe?.titelURI
+        func taste(_ zeichen: String, _ name: String, _ tun: @escaping () -> Void) -> some View {
+            Image(systemName: zeichen).schrift(u, 1.8, .bold)
+                .frame(width: 5 * u, height: min(hoehe - 1.2 * u, 5.4 * u))
+                .background(Capsule().fill(.white.opacity(0.1))).contentShape(Capsule())
+                .onTapGesture { tun() }
+                .accessibilityLabel(name)
+        }
+        return HStack(spacing: 0.8 * u) {
+            HStack(spacing: u) {
+                titelbild(e, hoehe - 0.8 * u)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(e.name).schrift(u, 1.7, .bold)
+                    if !e.unter.isEmpty { Text(e.unter).schrift(u, 1.4).foregroundStyle(Theme.gedimmt) }
+                }
+                .lineLimit(1)
+                .foregroundStyle(laeuft ? Color(hex: 0x1ED760) : Theme.text)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                Spotify.aktuell.abspielen(e.uri, in: web.warteschlangenURI)
+                if !Sperre.aktiv && stoebern.nachStart == .anzeige { zurAnzeige() }
+            }
+            taste("chevron.up", "Nach oben") { Task { await web.verschieben(e, um: -1, id) } }
+            taste("chevron.down", "Nach unten") { Task { await web.verschieben(e, um: 1, id) } }
+            taste("xmark", "Entfernen") { Task { await web.entfernen(e, id) } }
+        }
+        .padding(.horizontal, 0.6 * u).frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: u).fill(.white.opacity(laeuft ? 0.12 : 0.06)))
     }
 
     // MARK: Raster
@@ -385,6 +461,16 @@ struct SpotifyKachel: View {
                         }
                         .accessibilityLabel("\(e.name) abspielen")
                 }
+                .overlay(alignment: .bottomLeading) {
+                    if e.art == "album" {
+                        Image(systemName: "plus").schrift(u, 2.2, .bold)
+                            .frame(width: 5 * u, height: 5 * u)
+                            .background(Circle().fill(.black.opacity(0.65))).contentShape(Circle())
+                            .padding(0.6 * u)
+                            .onTapGesture { Task { await web.hinzufuegen(e, id) } }
+                            .accessibilityLabel("\(e.name) in die Warteschlange")
+                    }
+                }
             Text(e.name).schrift(u, 1.4, .bold).lineLimit(1)
             Text([e.unter, e.art == "album" ? e.jahr : ""].filter { !$0.isEmpty }.joined(separator: " · "))
                 .schrift(u, 1.2).foregroundStyle(Theme.gedimmt).lineLimit(1)
@@ -416,6 +502,12 @@ struct SpotifyKachel: View {
                         .padding(.horizontal, 1.6 * u).frame(height: 4.4 * u)
                         .background(Capsule().fill(Color(hex: 0x1ED760))).contentShape(Capsule())
                         .onTapGesture { spielen(e) }
+                    if e.art == "album" {
+                        Label("Warteschlange", systemImage: "plus").schrift(u, 1.7, .bold).lineLimit(1).fixedSize()
+                            .padding(.horizontal, 1.6 * u).frame(height: 4.4 * u)
+                            .background(Capsule().fill(.white.opacity(0.12))).contentShape(Capsule())
+                            .onTapGesture { Task { await web.hinzufuegen(e, id) } }
+                    }
                     if e.art == "album", let uri = e.kuenstlerURI {
                         Text("Künstler ›").schrift(u, 1.7, .bold).lineLimit(1).fixedSize()
                             .padding(.horizontal, 1.6 * u).frame(height: 4.4 * u)
@@ -627,14 +719,15 @@ struct SpotifyKachel: View {
                     oeffnen(e)
                 }
             }
-            if einzeln {
-                // In die Warteschlange, ohne die laufende Musik zu unterbrechen.
+            if einzeln || e.art == "album" {
+                // In die eigene Warteschlange, ohne die laufende Musik zu unterbrechen.
                 Image(systemName: "plus").schrift(u, 2, .bold)
                     .frame(width: 5.4 * u, height: min(kante, 5.4 * u))
                     .background(Capsule().fill(.white.opacity(0.1))).contentShape(Capsule())
-                    .onTapGesture { Task { await web.einreihen(e, id) } }
-                    .accessibilityLabel("\(e.name) einreihen")
-            } else {
+                    .onTapGesture { Task { await web.hinzufuegen(e, id) } }
+                    .accessibilityLabel("\(e.name) in die Warteschlange")
+            }
+            if !einzeln {
                 // Das ganze Album, den Künstler oder die Playlist abspielen, ohne erst zu öffnen.
                 Image(systemName: "play.fill").schrift(u, 2, .bold).foregroundStyle(Color(hex: 0x1ED760))
                     .frame(width: 5.4 * u, height: min(kante, 5.4 * u))
@@ -687,7 +780,9 @@ struct SpotifyKachel: View {
         defer { if !Task.isCancelled { laedt = false } }
         if geladen != listenschluessel { liste = [] }
         // Zuerst der Verlauf: Nach ihm werden Alben, Künstler und Playlists geordnet.
-        if weg.isEmpty && jetzt != .suche && jetzt != .schlange && jetzt != .geraete { await web.verlaufLesen(id) }
+        if weg.isEmpty && jetzt != .suche && jetzt != .schlange && jetzt != .geraete && jetzt != .warteschlange {
+            await web.verlaufLesen(id)
+        }
         func geholt<T>(_ antwort: [T]?) -> [T] {
             if antwort == nil && !Task.isCancelled { ladefehler = web.meldung.isEmpty ? "Spotify antwortet nicht" : web.meldung }
             return antwort ?? []
@@ -715,6 +810,8 @@ struct SpotifyKachel: View {
                     return .eintrag(e)
                 }
             }
+        } else if jetzt == .warteschlange {
+            if !(await web.warteschlangeLesen(id)) && !Task.isCancelled { ladefehler = web.meldung }
         } else {
             let verlauf = web.verlauf
             let stoebern = stoebern
@@ -738,6 +835,7 @@ struct SpotifyKachel: View {
             case .alben: neu = await geteilt(verlauf.alben) { geholt(await web.alben(id)) }
             case .kuenstler: neu = await geteilt(verlauf.kuenstler) { geholt(await web.kuenstler(id)) }
             case .geraete: neu = geholt(await web.geraete(id)).map(Posten.geraet)
+            case .warteschlange: break
             case .schlange: neu = posten(geholt(await web.warteschlange(id)), "Titel")
             case .suche:
                 let wort = suchwort.trimmingCharacters(in: .whitespaces)

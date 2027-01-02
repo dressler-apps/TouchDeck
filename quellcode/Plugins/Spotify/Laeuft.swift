@@ -35,6 +35,8 @@ struct SpotifyAnsicht: Equatable {
     var schrift = Schrift.mittel
     var lautstaerke = true
     var geraet = true
+    /// Gespielte Titel aus der eigenen Warteschlange nehmen.
+    var abraeumen = false
 
     init(_ daten: KachelDaten) {
         rechts = daten.werte["rechts"].flatMap(Rechts.init) ?? .titel
@@ -43,6 +45,7 @@ struct SpotifyAnsicht: Equatable {
         schrift = daten.werte["schrift"].flatMap(Schrift.init) ?? .mittel
         lautstaerke = daten.werte["lautstaerke"] != "aus"
         geraet = daten.werte["geraet"] != "aus"
+        abraeumen = daten.werte["abraeumen"] == "an"
     }
 }
 
@@ -127,13 +130,20 @@ struct SpotifyAnzeige: View {
     /// Das Album, wenn es selbst läuft oder ohne Zusammenhang gespielt wird und mehr als einen Titel hat;
     /// aus Playlists und Künstlern heraus zählt, was folgt.
     private var zeigtAlbum: Bool {
+        if zeigtEigene { return false }
         guard ansicht.rechts == .titel, album.count > 1 else { return false }
         guard let kontext = lauf?.kontext else { return true }
         return kontext == lauf?.albumEintrag?.uri
     }
 
+    /// Läuft die eigene Warteschlange, steht sie ganz da.
+    private var zeigtEigene: Bool {
+        lauf?.kontext != nil && lauf?.kontext == SpotifyWeb.aktuell.warteschlangenURI && !SpotifyWeb.aktuell.eigene.isEmpty
+    }
+
     private var liste: [SpotifyWeb.Eintrag] {
         if ansicht.rechts == .pegel { return [] }
+        if zeigtEigene { return SpotifyWeb.aktuell.eigene }
         if zeigtAlbum { return album }
         var gesehen = Set([lauf?.titelURI ?? ""])
         return danach.filter { gesehen.insert($0.uri).inserted }
@@ -166,6 +176,18 @@ struct SpotifyAnzeige: View {
             let titel = await web.inhalt(offen, SpotifyWerte.clientID) ?? []
             if !Task.isCancelled { album = titel }
         }
+        .task(id: lauf?.kontext) {
+            let web = SpotifyWeb.aktuell
+            if web.angemeldet, lauf?.kontext != nil, lauf?.kontext == web.warteschlangenURI {
+                await web.warteschlangeLesen(SpotifyWerte.clientID)
+            }
+        }
+        .onChange(of: lauf?.titelURI) { alt, _ in
+            let web = SpotifyWeb.aktuell
+            guard ansicht.abraeumen, lauf?.kontext == web.warteschlangenURI, let alt,
+                  let gespielt = web.eigene.first(where: { $0.uri == alt }) else { return }
+            Task { await web.entfernen(gespielt, SpotifyWerte.clientID) }
+        }
         // Die Warteschlange ändert sich mit dem Titel.
         .task(id: lauf?.titelURI) {
             let web = SpotifyWeb.aktuell
@@ -178,7 +200,7 @@ struct SpotifyAnzeige: View {
     @ViewBuilder private var kopf: some View {
         if let lauf {
             VStack(alignment: .leading, spacing: 0.2 * u) {
-                Text(zeigtAlbum || liste.isEmpty ? lauf.album : "Als Nächstes").schrift(u, 2.4, .heavy).lineLimit(1)
+                Text(zeigtEigene ? "Warteschlange" : zeigtAlbum || liste.isEmpty ? lauf.album : "Als Nächstes").schrift(u, 2.4, .heavy).lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(zeigtAlbum || liste.isEmpty ? [lauf.albumEintrag?.unter ?? "", lauf.jahr].filter { !$0.isEmpty }.joined(separator: " · ")
                      : "aus " + lauf.album)
@@ -205,6 +227,12 @@ struct SpotifyAnzeige: View {
             .lineLimit(1)
             Spacer(minLength: 0)
             if let dauer = e.dauer { Text(Wiedergabe.zeit(dauer)).schrift(u, 1.5).monospacedDigit().foregroundStyle(Theme.gedimmt) }
+            if !zeigtEigene {
+                Image(systemName: "plus").schrift(u, 1.8, .bold)
+                    .frame(width: 4.4 * u).frame(maxHeight: .infinity).contentShape(Rectangle())
+                    .onTapGesture { Task { await SpotifyWeb.aktuell.hinzufuegen(e, SpotifyWerte.clientID) } }
+                    .accessibilityLabel("\(e.name) in die Warteschlange")
+            }
         }
         .foregroundStyle(jetzt ? Color(hex: 0x1ED760) : Theme.text)
         .padding(.horizontal, 0.8 * u).frame(maxHeight: .infinity)
@@ -212,7 +240,7 @@ struct SpotifyAnzeige: View {
         .contentShape(Rectangle())
         .onTapGesture {
             // Innerhalb des Albums oder der Playlist, damit es danach dort weitergeht.
-            let kontext = zeigtAlbum ? lauf?.albumEintrag?.uri
+            let kontext = zeigtEigene ? SpotifyWeb.aktuell.warteschlangenURI : zeigtAlbum ? lauf?.albumEintrag?.uri
                 : lauf?.kontext.flatMap { $0.contains(":artist:") ? nil : $0 }
             Spotify.aktuell.abspielen(e.uri, in: kontext)
         }

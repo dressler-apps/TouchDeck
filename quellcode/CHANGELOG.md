@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.22 – 02.01.2027
+### Neu
+- Spotify: eigene Warteschlange für Titel und ganze Alben, mit Umsortieren, Entfernen und Leeren. Dafür einmal neu anmelden (App → Plugins → Spotify)
+
 ## 4.21 – 02.01.2027
 ### Neu
 - Spotify: je Kachel Reihenfolge der Bereiche, Start, Sortierung, Umfang, Liste oder Raster, Schriftgröße und Rückkehr einstellbar

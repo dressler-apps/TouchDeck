@@ -166,6 +166,9 @@ private struct SpotifyKachelEinstellungen: View {
             wahl("Schriftgröße der Listen", "schrift", a.schrift) { $0.name }
             schalter("Lautstärke", "lautstaerke")
             schalter("Wiedergabegerät", "geraet")
+            Toggle("Gespieltes aus der Warteschlange entfernen", isOn: Binding { a.abraeumen } set: {
+                daten.werte["abraeumen"] = $0 ? "an" : "aus"
+            })
         }
         let s = SpotifyStoebern(daten)
         let an = SpotifyKachel.Reiter.gezeigt(SpotifyWerte.reiter(daten))

@@ -400,3 +400,12 @@ import Testing
     #expect(namen("interpret") == ["a2", "a10", "b"])
     #expect(namen("gehoert") == ["b", "a10", "a2"])
 }
+
+@Test func spotifyWarteschlangeVerschieben() {
+    let liste = ["a", "b", "c"].map { SpotifyWeb.Eintrag(uri: $0, name: $0) }
+    let runter = SpotifyWeb.verschoben(liste, "a", um: 1)
+    #expect(runter?.0.map(\.uri) == ["b", "a", "c"] && runter?.1 == 0 && runter?.2 == 2)
+    let rauf = SpotifyWeb.verschoben(liste, "c", um: -1)
+    #expect(rauf?.0.map(\.uri) == ["a", "c", "b"] && rauf?.1 == 2 && rauf?.2 == 1)
+    #expect(SpotifyWeb.verschoben(liste, "a", um: -1) == nil && SpotifyWeb.verschoben(liste, "c", um: 1) == nil)
+}
