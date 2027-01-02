@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.30 – 02.01.2027
+### Neu
+- Ersatz bei Ausfall für alle Kacheln, die eine Verbindung brauchen: stehen lassen, Platz freigeben oder ein anderes Modul zeigen
+
 ## 4.23 – 02.01.2027
 ### Neu
 - Einzelne Plugins lassen sich erneuern, ohne die ganze App: TouchDeck fragt, lädt nur das Plugin und startet neu

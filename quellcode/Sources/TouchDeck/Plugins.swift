@@ -203,6 +203,18 @@ enum Plugins {
         geladen.keys.sorted().compactMap { geladen[$0] }.filter { $0.kacheln.contains(where: \.brauchtGeraet) }
     }
 
+    /// Überschrift der Ersatzwahl; `nil`: Diese Kachelart wird nie ersetzt.
+    static func ersatzTitel(_ typ: Kachel.Typ) -> String? {
+        guard let art = Verzeichnis.kachel(typ) else { return nil }
+        if case let .beiAusfall(titel) = art.ersatz { return titel }
+        // Plugins vor Schnittstelle 9 kennen nur „braucht das Gerät“.
+        return art.ersatz == .offen && art.brauchtGeraet ? "Ohne \(fuer(typ)?.geraetName ?? "Gerät")" : nil
+    }
+
+    static func ausgefallen(_ typ: Kachel.Typ) -> Bool {
+        ersatzTitel(typ) != nil && fuer(typ)?.ausgefallen(typ.rawValue) == true
+    }
+
     /// Fertige Anordnungen aller eingeschalteten Plugins.
     static func vorlagen(hochkant: Bool, _ config: Config) -> [PluginVorlage] {
         geladen.keys.sorted().filter { config.aktiv(Modul(rawValue: $0)) }.flatMap { geladen[$0]?.vorlagen(hochkant: hochkant) ?? [] }

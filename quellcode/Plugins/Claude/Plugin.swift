@@ -4,8 +4,10 @@ import TouchDeckKit
 final class ClaudeErweiterung: TouchDeckPlugin {
     override var kennung: String { "claude" }
     override var name: String { "Claude-Verbrauch" }
+    override func ausgefallen(_ typ: String) -> Bool { Erreichbarkeit.fehlt("https://api.anthropic.com/") }
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "claude", name: "Claude-Verbrauch", breite: 7, hoehe: 5, titel: "Claude", gewicht: 1.7)]
+        [KachelArt(typ: "claude", name: "Claude-Verbrauch", breite: 7, hoehe: 5, titel: "Claude", gewicht: 1.7)
+            .mit(.beiAusfall("Ohne Verbindung zu Claude"))]
     }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
@@ -27,7 +29,7 @@ final class ClaudeErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_ClaudePlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_ClaudePlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

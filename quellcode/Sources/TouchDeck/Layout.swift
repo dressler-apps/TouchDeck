@@ -121,9 +121,9 @@ struct Layout: Codable, Equatable, Identifiable {
         return neu.frei(mein) && neu.frei(anderer) ? neu : nil
     }
 
-    /// Die Anordnung ohne Mischpult: Ersatzmodule eingesetzt, freigegebener Platz an die Nachbarn verteilt.
+    /// Die Anordnung bei Ausfällen: Ersatzmodule eingesetzt, freigegebener Platz an die Nachbarn verteilt.
     /// Gewachsen wird nur in freigewordene Felder, erst in die Breite, dann in die Höhe.
-    func ohneMischpult() -> Layout {
+    func ohneAusgefallene(_ faellt: (Kachel.Typ) -> Bool = { _ in true }) -> Layout {
         struct Feld: Hashable { var x, y: Int }
         func felder(_ x: Int, _ y: Int, _ w: Int, _ h: Int) -> [Feld] {
             (x..<x + w).flatMap { sx in (y..<y + h).map { Feld(x: sx, y: $0) } }
@@ -132,6 +132,7 @@ struct Layout: Codable, Equatable, Identifiable {
         var offen = Set<Feld>()
         neu.bausteine = bausteine.compactMap { b in
             var b = b
+            guard faellt(b.kachel.typ) else { return b }
             if let ersatz = b.ersatz {
                 b.kachel = ersatz
             } else if b.weicht == true {

@@ -10,7 +10,7 @@ final class MacErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_MacPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 8 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_MacPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

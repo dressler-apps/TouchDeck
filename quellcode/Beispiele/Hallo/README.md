@@ -13,7 +13,19 @@ Die Datei `libHalloPlugin.dylib` (Ordner: `swift build -c release --show-bin-pat
 - `Plugin.swift`: Kachel, Anmeldung und die zwei Einstiege.
 - Name der Bibliothek, Einstiege und Kachelart (`beispiel.…`) auf eigene Namen ändern.
 - Ein einmal gebautes Plugin läuft auch mit neueren Versionen von TouchDeck. Die Einstiege nennen die
-  `Schnittstelle`, gegen die gebaut wurde (heute 7); neu bauen musst Du nur, um Neues zu nutzen.
+  `Schnittstelle`, gegen die gebaut wurde (heute 9); neu bauen musst Du nur, um Neues zu nutzen.
+
+## Pflicht: Ersatzregel
+
+Jede Kachelart legt fest, ob sie durch eine andere ersetzt werden darf, wenn sie gerade nichts tun kann:
+
+- `.mit(.nie("Begründung"))`: nie. Gilt immer, wenn man die Kachel braucht, um etwas zu starten (Timer, Musik,
+  Programme) oder wenn sie ohne Verbindung sinnvoll bleibt.
+- `.mit(.beiAusfall("Ohne Internet"))`: Beim Bearbeiten lässt sich ein Ersatz wählen oder der Platz freigeben.
+  Dazu `ausgefallen(_:)` überschreiben. Für Dienste im Netz genügt `Erreichbarkeit.fehlt("https://…")`.
+
+`ausgefallen(_:)` muss sofort antworten und darf nicht davon abhängen, dass die Kachel zu sehen ist: Ist sie
+ersetzt, läuft ihre Ansicht nicht mehr. Nicht angemeldet oder nicht eingerichtet ist kein Ausfall.
 
 ## Was die Schnittstelle kann
 

@@ -22,8 +22,12 @@ import TouchDeckKit
 final class SpotifyErweiterung: TouchDeckPlugin {
     override var kennung: String { "spotify" }
     override var name: String { "Spotify" }
+    override func ausgefallen(_ typ: String) -> Bool {
+        SpotifyWeb.aktuell.angemeldet && Erreichbarkeit.fehlt("https://api.spotify.com/v1/")
+    }
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "spotify", name: "Spotify (Player und Bibliothek)", breite: 18, hoehe: 11, wischbar: false)]
+        [KachelArt(typ: "spotify", name: "Spotify (Player und Bibliothek)", breite: 18, hoehe: 11, wischbar: false)
+            .mit(.beiAusfall("Ohne Verbindung zu Spotify"))]
     }
     override var tasten: [TastenArt] { [TastenArt(typ: "spotify", name: "Spotify", symbol: "music.note")] }
 
@@ -234,7 +238,7 @@ private struct SpotifyTasteEinstellungen: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_SpotifyPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_SpotifyPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

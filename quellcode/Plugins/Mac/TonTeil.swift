@@ -5,7 +5,8 @@ final class TonErweiterung: TouchDeckPlugin {
     override var kennung: String { "ton" }
     override var name: String { "Lautstärke" }
     override var grundstock: Bool { true }
-    override var kacheln: [KachelArt] { [KachelArt(typ: "ton", name: "Ton: Lautstärke und Geräte", breite: 8, hoehe: 7, wischbar: false, gruppe: .mac)] }
+    override var kacheln: [KachelArt] { [KachelArt(typ: "ton", name: "Ton: Lautstärke und Geräte", breite: 8, hoehe: 7, wischbar: false, gruppe: .mac)
+            .mit(.nie("geht immer"))] }
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView { AnyView(TonKachel(daten: daten)) }
     override func kachelEinstellungen(_ typ: String, _ daten: Binding<KachelDaten>) -> AnyView { AnyView(TonEinstellungen(daten: daten)) }
     override func ziel(_ typ: String) -> String? { "x-apple.systempreferences:com.apple.Sound-Settings.extension" }

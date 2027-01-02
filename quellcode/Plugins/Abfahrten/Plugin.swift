@@ -5,8 +5,10 @@ final class AbfahrtenErweiterung: TouchDeckPlugin {
     override var kennung: String { "abfahrten" }
     override var name: String { "Abfahrten (Bus und Bahn)" }
     override var grundstock: Bool { true }
+    override func ausgefallen(_ typ: String) -> Bool { Erreichbarkeit.fehlt("https://api.transitous.org/", abstand: 60) }
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "abfahrten", name: "Abfahrten (Bus und Bahn)", breite: 9, hoehe: 9, gruppe: .draussen)]
+        [KachelArt(typ: "abfahrten", name: "Abfahrten (Bus und Bahn)", breite: 9, hoehe: 9, gruppe: .draussen)
+            .mit(.beiAusfall("Ohne Verbindung zu den Fahrplänen"))]
     }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView { AnyView(AbfahrtenKachel(daten: daten)) }
@@ -52,7 +54,7 @@ private struct AbfahrtenEinstellungen: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_AbfahrtenPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_AbfahrtenPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

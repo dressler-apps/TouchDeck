@@ -7,8 +7,10 @@ final class KalenderErweiterung: TouchDeckPlugin {
     override var grundstock: Bool { true }
     override var freigaben: Set<String> { ["kalender"] }
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "kalender", name: "Kalender mit Wochen", breite: 7, hoehe: 9, gruppe: .alltag),
-         KachelArt(typ: "termin", name: "Termine", breite: 9, hoehe: 8, gewicht: 1.7, gruppe: .alltag)]
+        [KachelArt(typ: "kalender", name: "Kalender mit Wochen", breite: 7, hoehe: 9, gruppe: .alltag)
+            .mit(.nie("geht immer")),
+         KachelArt(typ: "termin", name: "Termine", breite: 9, hoehe: 8, gewicht: 1.7, gruppe: .alltag)
+            .mit(.nie("geht immer"))]
     }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
@@ -54,7 +56,7 @@ private struct KalenderWahl: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_KalenderPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_KalenderPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

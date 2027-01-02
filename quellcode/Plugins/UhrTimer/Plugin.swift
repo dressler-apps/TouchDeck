@@ -10,7 +10,7 @@ final class ZeitErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_ZeitPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 8 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_ZeitPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

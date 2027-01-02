@@ -9,11 +9,23 @@ final class ConfigStore {
     private(set) var fehler: String?
     /// Das Mischpult fehlt schon eine Weile.
     var pultFehlt = false
+    /// Kachelarten, die schon eine Weile nichts tun können.
+    private(set) var ausgefallen: Set<Kachel.Typ> = []
+    @ObservationIgnored private var ausfallSeit: [Kachel.Typ: Date] = [:]
+    /// Erst nach einer Weile umbauen, damit bei kurzen Aussetzern nichts springt; zurück geht es sofort.
+    func ausfaellePruefen(jetzt: Date = Date(), _ faellt: (Kachel.Typ) -> Bool) {
+        let fehlt = config.artenMitErsatz.filter(faellt)
+        ausfallSeit = Dictionary(uniqueKeysWithValues: fehlt.map { ($0, ausfallSeit[$0] ?? jetzt) })
+        let neu = Set(ausfallSeit.filter { jetzt.timeIntervalSince($0.value) >= 10 }.keys)
+        if neu != ausgefallen { ausgefallen = neu }
+    }
     /// Beim Bearbeiten ist immer das Original zu sehen.
     var bearbeitet = false
 
     /// Was gerade zu sehen ist; die gespeicherten Layouts bleiben unverändert.
-    var gezeigt: Layout { pultFehlt && !bearbeitet ? config.ohneMischpult : config.layout }
+    var gezeigt: Layout {
+        bearbeitet ? config.layout : config.angezeigt(pultFehlt: pultFehlt, ausgefallen: ausgefallen)
+    }
     var gezeigteTasten: [Tastenfeld] { gezeigt.tasten ?? config.seiten }
 
     let datei: URL
