@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.17 – 02.01.2027
+### Neu
+- Spotify: Unter „Geräte“ in der Kachel wählst du, wo die Musik spielt (Mac, Lautsprecher, Alexa, Handy)
+
 ## 4.16 – 02.01.2027
 ### Besser
 - Deutlich weniger Prozessorlast: Die Timer-Kachel zeichnet nur noch, wenn sich die Anzeige ändert, und die Spotify-Balken bewegen sich, ohne das ganze Fenster neu anzuordnen

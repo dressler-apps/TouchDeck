@@ -21,6 +21,35 @@ final class SpotifyWeb {
         var kennung: String { uri.split(separator: ":").last.map(String.init) ?? "" }
     }
 
+    /// Ein Ziel der Wiedergabe, wie unter „Connect“ in Spotify.
+    struct Geraet: Equatable, Sendable {
+        var id: String
+        var name: String
+        var art: String
+        var aktiv: Bool
+
+        /// Antwort von `me/player/devices`; gesperrte Geräte lassen sich nicht ansteuern. Das aktive zuerst.
+        static func lesen(_ antwort: Any?) -> [Geraet] {
+            let liste = (antwort as? [String: Any])?["devices"] as? [[String: Any]] ?? []
+            return liste.compactMap { g -> Geraet? in
+                guard let id = g["id"] as? String, let name = g["name"] as? String,
+                      g["is_restricted"] as? Bool != true else { return nil }
+                return Geraet(id: id, name: name, art: g["type"] as? String ?? "", aktiv: g["is_active"] as? Bool == true)
+            }
+            .sorted { $0.aktiv != $1.aktiv ? $0.aktiv : $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+
+        var zeichen: String {
+            switch art {
+            case "Computer": "laptopcomputer"
+            case "Smartphone": "iphone"
+            case "Tablet": "ipad"
+            case "TV": "tv"
+            default: "hifispeaker.fill"
+            }
+        }
+    }
+
     static let port: UInt16 = 43821
     static let rueckweg = "http://127.0.0.1:43821/callback"
     static let rechte = "playlist-read-private playlist-read-collaborative user-library-read user-follow-read "
@@ -130,7 +159,8 @@ final class SpotifyWeb {
 
     private static let basis = "https://api.spotify.com/v1/"
 
-    private func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], clientID: String) async -> Any? {
+    private func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], koerper: [String: Any]? = nil,
+                          clientID: String) async -> Any? {
         if (zugriff?.bis ?? .distantPast) < Date() {
             guard let dauer = Geheimdatei.lesen(Self.datei) else { angemeldet = false; return nil }
             await token(["grant_type": "refresh_token", "refresh_token": dauer, "client_id": clientID])
@@ -141,6 +171,10 @@ final class SpotifyWeb {
         var anfrage = URLRequest(url: teile.url!, timeoutInterval: 15)
         anfrage.httpMethod = methode
         anfrage.setValue("Bearer " + zugriff.token, forHTTPHeaderField: "Authorization")
+        if let koerper {
+            anfrage.httpBody = try? JSONSerialization.data(withJSONObject: koerper)
+            anfrage.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         guard let (daten, antwort) = try? await URLSession.shared.data(for: anfrage),
               let status = (antwort as? HTTPURLResponse)?.statusCode else { meldung = "Spotify nicht erreichbar"; return nil }
         guard (200..<300).contains(status) else {
@@ -279,6 +313,17 @@ final class SpotifyWeb {
 
     func wiedergabe(_ id: String) async -> Wiedergabe? {
         Wiedergabe.lesen(await anfragen("GET", "me/player", [:], clientID: id))
+    }
+
+    /// `nil`: Die Abfrage ging schief, der Grund steht in `meldung`.
+    func geraete(_ id: String) async -> [Geraet]? {
+        await anfragen("GET", "me/player/devices", [:], clientID: id).map(Geraet.lesen)
+    }
+
+    /// Wiedergabe auf ein anderes Gerät legen; ob sie läuft oder angehalten ist, bleibt.
+    func uebertragen(auf geraet: Geraet, _ id: String) async -> Bool {
+        guard !Sperre.aktiv else { return false }
+        return await anfragen("PUT", "me/player", [:], koerper: ["device_ids": [geraet.id]], clientID: id) != nil
     }
 
     /// Lautstärke des Geräts, das gerade spielt.

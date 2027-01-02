@@ -66,11 +66,13 @@ struct Wiedergabe: Equatable, Sendable {
 /// Rechts in der Spotify-Kachel, solange kein Bereich gewählt ist: Pegel, wenn der Ton auf diesem Mac läuft,
 /// sonst die Angaben zur Wiedergabe.
 struct SpotifyAnzeige: View {
+    /// Ein Tipp auf das Gerät öffnet die Auswahl.
+    var geraeteZeigen: (() -> Void)?
     @State private var hier = false
 
     var body: some View {
         // Titel, Album und Fortschritt immer; nur die Herkunft der Balken hängt davon ab, wo gespielt wird.
-        LaeuftAnsicht(hier: hier)
+        LaeuftAnsicht(hier: hier, geraeteZeigen: geraeteZeigen)
         .task {
             while !Task.isCancelled {
                 hier = Tonspektrum.aktuell.spotifyGibtTonAus
@@ -83,6 +85,7 @@ struct SpotifyAnzeige: View {
 private struct LaeuftAnsicht: View {
     /// Der Ton kommt aus diesem Mac: Die Balken folgen ihm dann wirklich.
     var hier: Bool
+    var geraeteZeigen: (() -> Void)?
     @Environment(\.u) private var u
     @State private var lauf: Wiedergabe?
     @State private var danach: [SpotifyWeb.Eintrag] = []
@@ -93,6 +96,8 @@ private struct LaeuftAnsicht: View {
                 Label(lauf.map { $0.geraet.isEmpty ? "Spotify" : "Spielt auf " + $0.geraet } ?? (hier ? "Auf diesem Mac" : "Anderes Gerät"),
                       systemImage: "hifispeaker.fill")
                     .schrift(u, 1.6, .bold).foregroundStyle(Color(hex: 0x1ED760))
+                    .padding(.vertical, 0.6 * u).contentShape(Rectangle())
+                    .onTapGesture { geraeteZeigen?() }
                 Text(lauf?.titel ?? Spotify.aktuell.titel).schrift(u, 3, .heavy).lineLimit(1).minimumScaleFactor(0.5)
                 Text(lauf?.interpret ?? Spotify.aktuell.interpret).schrift(u, 2.2, .bold).lineLimit(1)
                 if let lauf {

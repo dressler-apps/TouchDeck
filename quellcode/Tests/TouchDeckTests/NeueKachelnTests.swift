@@ -363,3 +363,16 @@ import Testing
     c.sammlungenAngleichen(["ton": "Mac", "akku": "Mac", "zeit.a": "Zeit", "zeit.b": "Zeit"])
     #expect(c.ohneModule == ["zeit.a", "zeit.b", "wetter"])
 }
+
+@Test func spotifyGeraete() {
+    let antwort: [String: Any] = ["devices": [
+        ["id": "2", "name": "EchoKueche", "type": "Speaker", "is_active": false],
+        ["id": "1", "name": "Mac Studio", "type": "Computer", "is_active": false],
+        ["id": "3", "name": "EchoBuero", "type": "Speaker", "is_active": true],
+        ["id": "4", "name": "Gesperrt", "type": "Speaker", "is_restricted": true],
+    ]]
+    let liste = SpotifyWeb.Geraet.lesen(antwort)
+    #expect(liste.map(\.name) == ["EchoBuero", "EchoKueche", "Mac Studio"])
+    #expect(liste.first?.aktiv == true)
+    #expect(SpotifyWeb.Geraet.lesen(nil).isEmpty)
+}

@@ -10,7 +10,7 @@ struct SpotifyKachel: View {
     var daten: KachelDaten
 
     enum Reiter: String, CaseIterable {
-        case playlists, alben, kuenstler, schlange, suche
+        case playlists, alben, kuenstler, schlange, suche, geraete
 
         var name: String {
             switch self {
@@ -19,6 +19,7 @@ struct SpotifyKachel: View {
             case .kuenstler: "Künstler"
             case .schlange: "Als Nächstes"
             case .suche: "Suche"
+            case .geraete: "Geräte"
             }
         }
 
@@ -40,6 +41,7 @@ struct SpotifyKachel: View {
     private enum Posten {
         case kopf(String)
         case eintrag(SpotifyWeb.Eintrag)
+        case geraet(SpotifyWeb.Geraet)
     }
     @State private var suchwort = ""
     @State private var tasten = false
@@ -48,7 +50,7 @@ struct SpotifyKachel: View {
     private var web: SpotifyWeb { SpotifyWeb.aktuell }
     private var id: String { SpotifyWerte.clientID }
     private var reiter: [Reiter] { Reiter.gezeigt(SpotifyWerte.reiter(daten)) }
-    private var angetippt: Reiter? { gewaehlt.flatMap { reiter.contains($0) ? $0 : nil } }
+    private var angetippt: Reiter? { gewaehlt.flatMap { reiter.contains($0) || $0 == .geraete ? $0 : nil } }
     /// Läuft Musik und ist kein Bereich gewählt, steht dort das Spektrum.
     private var anzeige: Bool { angetippt == nil && weg.isEmpty && Spotify.aktuell.spielt }
     private var jetzt: Reiter? { anzeige ? nil : angetippt ?? reiter.first }
@@ -164,7 +166,7 @@ struct SpotifyKachel: View {
         VStack(spacing: 0.6 * u) {
             if anzeige {
                 kopf
-                SpotifyAnzeige()
+                SpotifyAnzeige(geraeteZeigen: { gewaehlt = .geraete })
             } else if !web.angemeldet {
                 Text(web.meldung.isEmpty ? "Bibliothek: anmelden unter „App → Plugins → Spotify“" : web.meldung)
                     .schrift(u, 1.7).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
@@ -172,7 +174,7 @@ struct SpotifyKachel: View {
             } else {
                 kopf
                 if jetzt == .suche && weg.isEmpty { suchfeld }
-                if web.verlaufGesperrt && weg.isEmpty && jetzt != .suche && jetzt != .schlange {
+                if web.verlaufGesperrt && weg.isEmpty && jetzt != .suche && jetzt != .schlange && jetzt != .geraete {
                     Text("Für „zuletzt gehört zuerst“ einmal neu anmelden: App → Plugins → Spotify")
                         .schrift(u, 1.3).foregroundStyle(Theme.orange).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -195,6 +197,7 @@ struct SpotifyKachel: View {
                                 Text(text.uppercased()).schrift(u, 1.3, .bold).foregroundStyle(Theme.gedimmt)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                             case let .eintrag(e): zeile(e, hoehe)
+                            case let .geraet(g): geraetZeile(g)
                             }
                         }
                         // Eine neue Liste beginnt wieder oben.
@@ -210,6 +213,7 @@ struct SpotifyKachel: View {
     private var leer: String {
         if laedt { return "lädt …" }
         if jetzt == .suche && weg.isEmpty && suchwort.isEmpty { return "Suchwort eingeben" }
+        if jetzt == .geraete { return "Spotify meldet kein Gerät. Lautsprecher einmal kurz benutzen, dann erneut öffnen." }
         return "nichts gefunden"
     }
 
@@ -254,6 +258,23 @@ struct SpotifyKachel: View {
         Image(systemName: zeichen).schrift(u, 1.8, .bold).frame(width: 4.4 * u, height: 3.4 * u)
             .background(Capsule().fill(.white.opacity(0.1))).contentShape(Capsule())
             .onTapGesture(perform: aktion)
+    }
+
+    private func geraetZeile(_ g: SpotifyWeb.Geraet) -> some View {
+        HStack(spacing: 1.4 * u) {
+            Image(systemName: g.zeichen).schrift(u, 2.2).frame(width: 4 * u)
+            Text(g.name).schrift(u, 1.9, .bold).lineLimit(1)
+            Spacer(minLength: 0)
+            if g.aktiv { Image(systemName: "speaker.wave.2.fill").schrift(u, 1.9) }
+        }
+        .foregroundStyle(g.aktiv ? Color(hex: 0x1ED760) : Theme.text)
+        .padding(.horizontal, 1.2 * u).frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: u).fill(.white.opacity(g.aktiv ? 0.12 : 0.06)))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard !g.aktiv else { return zurueck() }
+            Task { if await web.uebertragen(auf: g, id) { zurueck() } }
+        }
     }
 
     // MARK: Suche
@@ -394,7 +415,7 @@ struct SpotifyKachel: View {
         defer { laedt = false }
         liste = []
         // Zuerst der Verlauf: Nach ihm werden Alben, Künstler und Playlists geordnet.
-        if weg.isEmpty && jetzt != .suche && jetzt != .schlange { await web.verlaufLesen(id) }
+        if weg.isEmpty && jetzt != .suche && jetzt != .schlange && jetzt != .geraete { await web.verlaufLesen(id) }
         func posten(_ e: [SpotifyWeb.Eintrag], _ kopf: String? = nil) -> [Posten] {
             e.isEmpty ? [] : (kopf.map { [.kopf($0)] } ?? []) + e.map(Posten.eintrag)
         }
@@ -417,6 +438,7 @@ struct SpotifyKachel: View {
             case .playlists: neu = posten(SpotifyWeb.sortiert(await web.playlists(id) ?? [], nach: verlauf.playlists))
             case .alben: neu = posten(SpotifyWeb.zuerst(verlauf.alben, await web.alben(id) ?? []))
             case .kuenstler: neu = posten(SpotifyWeb.zuerst(verlauf.kuenstler, await web.kuenstler(id) ?? []))
+            case .geraete: neu = (await web.geraete(id) ?? []).map(Posten.geraet)
             case .schlange: neu = posten(await web.warteschlange(id) ?? [], "Titel")
             case .suche:
                 let treffer = suchwort.trimmingCharacters(in: .whitespaces).isEmpty ? [] : await web.suchen(suchwort, id) ?? []
