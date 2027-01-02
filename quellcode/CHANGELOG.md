@@ -1,5 +1,35 @@
 # Release Log
 
+## 4.20 – 02.01.2027
+### Neu
+- Spotify: Seiten für Künstler, Alben und Playlists mit großem Cover; beim Künstler Alben, Singles und Compilations, neueste zuerst
+- Spotify: Suche mit Filtern, „Mehr laden“ und den letzten Suchwörtern; Titel mit „+“ einreihen
+### Besser
+- Spotify: „Zurück“ landet an derselben Stelle der Liste; größere Tippziele
+
+## 4.19 – 02.01.2027
+### Besser
+- Spotify: Die Pegelbalken liegen groß hinter der ganzen Kachel; nur hinter der Titelliste oder als schmaler Streifen bleiben sie wählbar
+
+## 4.18 – 02.01.2027
+### Neu
+- Spotify: Neue Ansicht mit großem Cover und den Titeln des Albums oder den nächsten Titeln; je Kachel einstellbar
+### Behoben
+- Spotify: „Zuletzt gehört“ zeigt wirklich zuerst das Neueste und keine Alben mehr, aus denen nur ein einzelner Titel lief
+- Spotify: Ein etwas längerer Tipp auf Künstler, Album oder Playlist öffnet jetzt, statt sofort zu spielen
+- Spotify: Kommt eine Liste nicht an, steht dort der Grund, und Antippen versucht es erneut
+### Besser
+- Deutlich weniger Arbeitsspeicher: Die Verlaufskurven der Messwert- und Home-Assistant-Kacheln werden sparsamer gezeichnet
+- Spotify fragt viel seltener beim Dienst nach; Künstler stehen in der Suche oben
+
+## 4.17 – 02.01.2027
+### Neu
+- Spotify: Unter „Geräte“ in der Kachel wählst du, wo die Musik spielt (Mac, Lautsprecher, Alexa, Handy)
+
+## 4.16 – 02.01.2027
+### Besser
+- Deutlich weniger Prozessorlast: Die Timer-Kachel zeichnet nur noch, wenn sich die Anzeige ändert, und die Spotify-Balken bewegen sich, ohne das ganze Fenster neu anzuordnen
+
 ## 4.15 – 02.01.2027
 ### Besser
 - „Mac“ und „Uhr und Timer“ stehen in der Plugin-Liste als je ein Plugin mit einem Schalter

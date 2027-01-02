@@ -225,10 +225,7 @@ struct TonspektrumAnsicht: View {
 
     var body: some View {
         VStack(spacing: 0.6 * u) {
-            TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
-                let werte = Tonspektrum.aktuell.werte
-                Pegelbalken(werte: werte)
-            }
+            Pegelbalken { Tonspektrum.aktuell.werte }
             TimelineView(.periodic(from: .now, by: 2)) { _ in
                 // Auch hier, damit ein neu gestartetes Spotify wieder gefunden wird.
                 let _ = Tonspektrum.aktuell.pruefen()
@@ -281,21 +278,77 @@ extension Tonspektrum {
 
 }
 
-/// Balken über die Tonhöhen, tief links.
-struct Pegelbalken: View {
+/// Balken über die Tonhöhen, tief links. Sie zeichnen sich als eigene Ebenen im gemeinsamen Takt:
+/// Über SwiftUI würde jedes Bild das ganze Fenster neu anordnen.
+struct Pegelbalken: NSViewRepresentable {
     @Environment(\.u) private var u
-    var werte: [Float]
+    var werte: @MainActor () -> [Float]
 
-    var body: some View {
-        Canvas { ctx, g in
-            let schritt = g.width / CGFloat(max(werte.count, 1))
-            let farben = Gradient(colors: [Color(hex: 0x0E7A38), Color(hex: 0x1ED760), Color(hex: 0x9CF7BC)])
-            for (i, w) in werte.enumerated() {
-                let hoehe = max(g.height * CGFloat(w), 0.5 * u)
-                let feld = CGRect(x: CGFloat(i) * schritt + schritt * 0.14, y: g.height - hoehe, width: schritt * 0.72, height: hoehe)
-                ctx.fill(Path(roundedRect: feld, cornerRadius: min(schritt * 0.25, 0.8 * u)),
-                         with: .linearGradient(farben, startPoint: CGPoint(x: 0, y: g.height), endPoint: .zero))
-            }
+    func makeNSView(context: Context) -> PegelAnsicht { PegelAnsicht() }
+
+    func updateNSView(_ ansicht: PegelAnsicht, context: Context) {
+        ansicht.lesen = werte
+        ansicht.rundung = 0.8 * u
+        ansicht.mindesthoehe = 0.5 * u
+        ansicht.needsLayout = true
+    }
+}
+
+final class PegelAnsicht: NSView, Getaktet {
+    var lesen: (@MainActor () -> [Float])?
+    var rundung: CGFloat = 0
+    var mindesthoehe: CGFloat = 0
+    /// Ein Verlauf über die ganze Fläche; die Balken schneiden ihn aus.
+    private let farben = CAGradientLayer()
+    private let maske = CALayer()
+    private var gezeichnet: [Float] = []
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        farben.colors = [0x0E7A38, 0x1ED760, 0x9CF7BC].map { NSColor(Color(hex: $0)).cgColor }
+        farben.startPoint = CGPoint(x: 0.5, y: 0)
+        farben.endPoint = CGPoint(x: 0.5, y: 1)
+        farben.mask = maske
+        layer?.addSublayer(farben)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidMoveToWindow() {
+        if window != nil { Takt.anmelden(self) } else { Takt.abmelden(self) }
+    }
+
+    override func layout() {
+        super.layout()
+        gezeichnet = []
+        zeichnen()
+    }
+
+    func zeichnen() {
+        let werte = lesen?() ?? []
+        guard werte != gezeichnet, !bounds.isEmpty else { return }
+        gezeichnet = werte
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        farben.frame = bounds
+        maske.frame = bounds
+        while (maske.sublayers?.count ?? 0) < werte.count {
+            let balken = CALayer()
+            balken.backgroundColor = NSColor.black.cgColor
+            maske.addSublayer(balken)
         }
+        let schritt = bounds.width / CGFloat(max(werte.count, 1))
+        for (i, balken) in (maske.sublayers ?? []).enumerated() {
+            balken.isHidden = i >= werte.count
+            guard i < werte.count else { continue }
+            balken.cornerRadius = min(schritt * 0.25, rundung)
+            balken.frame = CGRect(x: CGFloat(i) * schritt + schritt * 0.14, y: 0,
+                                  width: schritt * 0.72, height: max(bounds.height * CGFloat(werte[i]), mindesthoehe))
+        }
+        CATransaction.commit()
     }
 }

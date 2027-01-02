@@ -53,6 +53,7 @@ struct DashboardView: View {
                 .environment(tastatur)
             .environment(editor)
             .environment(\.moduleAus, store.config.moduleAus)
+            .environment(\.standbild, standbild)
             .foregroundStyle(Theme.text)
         }
         .ignoresSafeArea()
