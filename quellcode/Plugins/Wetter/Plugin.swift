@@ -43,10 +43,17 @@ final class WetterErweiterung: TouchDeckPlugin {
     override var kennung: String { "wetter" }
     override var name: String { "Wetter und Flugampel" }
     override var grundstock: Bool { true }
+    override func ausgefallen(_ typ: String) -> Bool {
+        !WetterWerte.ort.isEmpty
+            && Erreichbarkeit.fehlt(typ == "luft" ? "https://air-quality-api.open-meteo.com/" : "https://api.brightsky.dev/")
+    }
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "wetter", name: "Wetter", breite: 24, hoehe: 10, gruppe: .draussen),
-         KachelArt(typ: "regenradar", name: "Regenradar", breite: 8, hoehe: 5, gruppe: .draussen),
-         KachelArt(typ: "luft", name: "Luft und Pollen", breite: 6, hoehe: 9, gruppe: .draussen)]
+        [KachelArt(typ: "wetter", name: "Wetter", breite: 24, hoehe: 10, gruppe: .draussen)
+            .mit(.beiAusfall("Ohne Wetterdaten")),
+         KachelArt(typ: "regenradar", name: "Regenradar", breite: 8, hoehe: 5, gruppe: .draussen)
+            .mit(.beiAusfall("Ohne Wetterdaten")),
+         KachelArt(typ: "luft", name: "Luft und Pollen", breite: 6, hoehe: 9, gruppe: .draussen)
+            .mit(.beiAusfall("Ohne Wetterdaten"))]
     }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView { AnyView(WetterRahmen(typ: typ, daten: daten)) }
@@ -142,7 +149,7 @@ private struct WetterEinstellungen: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_WetterPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_WetterPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

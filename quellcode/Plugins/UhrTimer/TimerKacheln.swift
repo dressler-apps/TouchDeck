@@ -117,13 +117,7 @@ struct TimerKachel: View {
                             .accessibilityLabel(z.stoppuhr ? "Zum Timer" : "Zur Stoppuhr")
                     }
                     .environment(\.u, k)
-                    TimelineView(.periodic(from: .now, by: 0.2)) { t in
-                        Text(Zeitnehmer.text(z.zeit(t.date)))
-                            .font(.system(size: min(hoch * 0.34, breit * 0.26), weight: .bold).monospacedDigit())
-                            .foregroundStyle(z.klingelt ? Theme.rot : Theme.text)
-                            .opacity(z.klingelt && Int(t.date.timeIntervalSince1970 * 2.5) % 2 == 0 ? 0.3 : 1)
-                            .lineLimit(1).minimumScaleFactor(0.4)
-                    }
+                    anzeige(z, min(hoch * 0.34, breit * 0.26))
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture { z.klingelt ? z.quittieren(pomodoro: pomodoro) : z.umschalten() }
@@ -147,6 +141,31 @@ struct TimerKachel: View {
         .onAppear {
             if pomodoro && !z.laeuft && z.runden == 0 { z.stellen(25 * 60) }
         }
+    }
+
+    /// Jedes neue Bild ordnet das ganze Fenster neu an: Steht die Uhr, wird nichts gezeichnet,
+    /// läuft sie, genau beim Wechsel der Sekunde.
+    @ViewBuilder private func anzeige(_ z: Zeitnehmer, _ groesse: CGFloat) -> some View {
+        if z.klingelt {
+            TimelineView(.periodic(from: .now, by: 0.4)) { t in
+                ziffern(z.zeit(t.date), groesse).foregroundStyle(Theme.rot)
+                    .opacity(Int(t.date.timeIntervalSinceReferenceDate / 0.4) % 2 == 0 ? 0.3 : 1)
+            }
+        } else if let bezug = z.ende ?? z.seit {
+            // Der Anfang liegt in der Vergangenheit, ganze Sekunden vom Ende oder Start entfernt.
+            let zurueck = (bezug.timeIntervalSinceNow.rounded(.up) + 1)
+            TimelineView(.periodic(from: bezug - max(zurueck, 0) + 0.005, by: 1)) { t in
+                ziffern(z.zeit(t.date), groesse).foregroundStyle(Theme.text)
+            }
+        } else {
+            ziffern(z.zeit(.now), groesse).foregroundStyle(Theme.text)
+        }
+    }
+
+    private func ziffern(_ sekunden: TimeInterval, _ groesse: CGFloat) -> some View {
+        Text(Zeitnehmer.text(sekunden))
+            .font(.system(size: groesse, weight: .bold).monospacedDigit())
+            .lineLimit(1).minimumScaleFactor(0.4)
     }
 
     private func wahl(_ text: String, _ h: CGFloat, _ aktion: @escaping () -> Void) -> some View {

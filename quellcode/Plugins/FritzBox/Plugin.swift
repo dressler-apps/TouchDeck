@@ -4,7 +4,11 @@ import TouchDeckKit
 final class FritzboxErweiterung: TouchDeckPlugin {
     override var kennung: String { "fritzbox" }
     override var name: String { "FRITZ!Box (Internetverbindung)" }
-    override var kacheln: [KachelArt] { [KachelArt(typ: "fritzbox", name: "FRITZ!Box", breite: 8, hoehe: 8)] }
+    override func ausgefallen(_ typ: String) -> Bool {
+        Erreichbarkeit.fehlt(FritzAdresse.oberflaeche(FritzDienst.aktuell.zustand.adresse) ?? "")
+    }
+    override var kacheln: [KachelArt] { [KachelArt(typ: "fritzbox", name: "FRITZ!Box", breite: 8, hoehe: 8)
+            .mit(.beiAusfall("FRITZ!Box nicht erreichbar"))] }
     override var freigaben: Set<String> { ["netz"] }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
@@ -22,7 +26,7 @@ final class FritzboxErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_FritzboxPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_FritzboxPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

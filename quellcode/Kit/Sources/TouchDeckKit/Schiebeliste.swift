@@ -42,7 +42,7 @@ public struct Schiebeliste<Element, Zeile: View>: View {
             .contentShape(Rectangle())
             .clipped()
             // Ab ein paar Punkten Weg gehört die Geste der Liste; ein Antippen bleibt bei der Zeile.
-            .highPriorityGesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .highPriorityGesture(DragGesture(minimumDistance: max(10, 2 * u), coordinateSpace: .global)
                 .onChanged { d in
                     let start = beginn ?? v
                     beginn = start

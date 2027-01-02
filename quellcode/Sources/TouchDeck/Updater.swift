@@ -57,16 +57,65 @@ final class Updater {
         defer { laeuft = false }
         do {
             let release = try await Self.neuestes()
-            guard Self.neuer(release.tag_name, als: installiert) else {
-                if vonHand { melden("TouchDeck \(installiert) ist aktuell.") }
-                return
+            if Self.neuer(release.tag_name, als: installiert) && (vonHand || abgelehnt != release.tag_name) {
+                guard fragen(release.tag_name) else { abgelehnt = release.tag_name; return }
+                try await installieren(release)
+            } else if try await !pluginsPruefen(vonHand: vonHand) && vonHand {
+                melden("TouchDeck \(installiert) und alle Plugins sind aktuell.")
             }
-            if !vonHand && abgelehnt == release.tag_name { return }
-            guard fragen(release.tag_name) else { abgelehnt = release.tag_name; return }
-            try await installieren(release)
         } catch {
             if vonHand || (error is Meldung) { melden("Update nicht möglich: \(error.localizedDescription)") }
         }
+    }
+
+    /// Bietet neuere Plugins an. `false`: Es gibt keine.
+    private func pluginsPruefen(vonHand: Bool) async throws -> Bool {
+        var vorhanden: [String: String] = [:]
+        for e in Plugins.eintraege where e.mitgeliefert && e.kennung != nil {
+            vorhanden[e.datei.lastPathComponent] = e.version ?? "0"
+        }
+        // Schon geladen, aber noch nicht neu gestartet: nicht noch einmal anbieten.
+        for (datei, jetzt) in vorhanden {
+            if let bereit = Plugins.version(PluginUpdate.ordner.appending(path: datei)), Self.neuer(bereit, als: jetzt) {
+                vorhanden[datei] = bereit
+            }
+        }
+        let abgelehnte = UserDefaults.standard.dictionary(forKey: "pluginsAbgelehnt") as? [String: String] ?? [:]
+        let neue = PluginUpdate.passend(try await PluginUpdate.verzeichnis(), vorhanden: vorhanden, app: installiert,
+                                        abgelehnt: vonHand ? [:] : abgelehnte)
+        guard !neue.isEmpty, let zertifikat = PluginUpdate.eigenesZertifikat() else { return false }
+        NSApp.activate(ignoringOtherApps: true)
+        let frage = NSAlert()
+        frage.messageText = neue.count == 1 ? "\(neue[0].name) \(neue[0].version) ist verfügbar" : "Neue Plugin-Versionen sind verfügbar"
+        frage.informativeText = neue.map { "\($0.name) \($0.version): \($0.neu)" }.joined(separator: "\n\n")
+            + "\n\nBei „Nein“ fragt TouchDeck nicht erneut; später über „Nach Updates suchen“."
+        frage.addButton(withTitle: "Installieren")
+        frage.addButton(withTitle: "Nein")
+        Dialog.vorn(frage.window)
+        guard frage.runModal() == .alertFirstButtonReturn else {
+            let merken = neue.reduce(into: abgelehnte) { $0[$1.datei] = $1.version }
+            UserDefaults.standard.set(merken, forKey: "pluginsAbgelehnt")
+            return true
+        }
+        for angebot in neue { try await PluginUpdate.laden(angebot, zertifikat: zertifikat) }
+        neuStartenFragen()
+        return true
+    }
+
+    private func neuStartenFragen() {
+        let frage = NSAlert()
+        frage.messageText = "Installiert. Jetzt neu starten?"
+        frage.informativeText = "Die neuen Plugins gelten ab dem nächsten Start von TouchDeck."
+        frage.addButton(withTitle: "Neu starten")
+        frage.addButton(withTitle: "Später")
+        Dialog.vorn(frage.window)
+        guard frage.runModal() == .alertFirstButtonReturn else { return }
+        let helfer = Process()
+        helfer.executableURL = URL(fileURLWithPath: "/bin/bash")
+        helfer.arguments = ["-c", "for i in $(seq 1 300); do kill -0 \"$1\" 2>/dev/null || break; sleep 0.1; done; open \"$2\"",
+                            "neustart", String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath]
+        guard (try? helfer.run()) != nil else { return }
+        NSApp.terminate(nil)
     }
 
     private func fragen(_ version: String) -> Bool {

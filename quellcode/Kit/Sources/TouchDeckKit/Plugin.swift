@@ -19,6 +19,17 @@ extension EnvironmentValues {
     @Entry public var istSchritt = false
 }
 
+/// Ob eine Kachel durch eine andere ersetzt werden darf, wenn sie gerade nichts tun kann.
+/// Jedes Plugin legt das für jede seiner Kachelarten fest.
+public enum Ersatzregel: Sendable, Equatable {
+    /// Noch nicht festgelegt; nur für ältere Plugins.
+    case offen
+    /// Nie, mit Begründung: etwa weil man die Kachel braucht, um etwas zu starten.
+    case nie(String)
+    /// Solange `ausgefallen(_:)` wahr ist. Der Text ist die Überschrift beim Bearbeiten, etwa „Ohne Internet“.
+    case beiAusfall(String)
+}
+
 /// Eine Kachelart, die ein Plugin anbietet.
 public struct KachelArt: Sendable {
     /// Steht so im Layout. Fremde Plugins setzen ein eigenes Kürzel davor („meins.wert“).
@@ -33,6 +44,14 @@ public struct KachelArt: Sendable {
     public var wischbar: Bool
     /// Relative Breite in der Zeile.
     public var gewicht: Double
+    /// Muss gesetzt werden, siehe `mit(_:)`.
+    public var ersatz = Ersatzregel.offen
+
+    public func mit(_ regel: Ersatzregel) -> KachelArt {
+        var art = self
+        art.ersatz = regel
+        return art
+    }
     public var gruppe: KachelGruppe?
     /// Vorgabefarbe, wenn beim Bearbeiten eine Farbe wählbar sein soll.
     public var farbe: String?
@@ -194,7 +213,7 @@ public struct VerbindungsHinweis {
 /// und `touchDeck_XyPlugin`.
 @MainActor open class TouchDeckPlugin: NSObject {
     /// Bei jeder Ergänzung erhöhen. Ältere Plugins bis hinab zu `mindestens` laufen weiter.
-    public static var schnittstelle: Int32 { 8 }
+    public static var schnittstelle: Int32 { 9 }
     /// Erst nach einer unverträglichen Änderung anheben; dann müssen alle Plugins neu gebaut werden.
     public static var mindestens: Int32 { 6 }
 
@@ -302,4 +321,12 @@ public struct VerbindungsHinweis {
     /// Ein Sammel-Plugin bringt mehrere Teile mit. Die App behandelt jeden wie ein eigenes Plugin
     /// (Schalter, Einstellungen, Kacheln); vom Sammel-Plugin selbst nutzt sie dann nur den Namen.
     open var teile: [TouchDeckPlugin] { [] }
+
+    // Ab Schnittstelle 9.
+
+    /// Kann diese Kachelart gerade nichts tun? Gefragt wird alle zwei Sekunden und nur für Arten mit
+    /// `Ersatzregel.beiAusfall`, für die im Layout ein Ersatz gewählt ist, auch während die Kachel ersetzt ist.
+    /// Die Antwort darf deshalb nicht davon abhängen, dass die Kachel zu sehen ist, und muss sofort kommen
+    /// (siehe `Erreichbarkeit`). Nicht eingerichtet ist kein Ausfall.
+    open func ausgefallen(_ typ: String) -> Bool { geraetFehlt }
 }

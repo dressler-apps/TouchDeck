@@ -46,7 +46,7 @@ struct Verlauf: View {
     var zweitFarbe: Color
 
     var body: some View {
-        Canvas { ctx, g in
+        Linienbild { g in
             // Neuester Wert rechts; die Kurve wächst nach links, bis der Zeitraum gefüllt ist.
             func punkte(_ werte: [Double]) -> [CGPoint] {
                 werte.enumerated().map {
@@ -54,6 +54,7 @@ struct Verlauf: View {
                             y: g.height * (1 - min(max($0.element, 0), 1)))
                 }
             }
+            var kurven: [Kurve] = []
             if haupt.count > 1 {
                 let p = punkte(haupt)
                 var linie = Path()
@@ -62,14 +63,15 @@ struct Verlauf: View {
                 flaeche.addLine(to: CGPoint(x: g.width, y: g.height))
                 flaeche.addLine(to: CGPoint(x: p[0].x, y: g.height))
                 flaeche.closeSubpath()
-                ctx.fill(flaeche, with: .color(farbe.opacity(0.16)))
-                ctx.stroke(linie, with: .color(farbe), style: StrokeStyle(lineWidth: max(g.height / 40, 1.2), lineJoin: .round))
+                kurven.append(Kurve(flaeche, fuellung: farbe.opacity(0.16)))
+                kurven.append(Kurve(linie, strich: farbe, breite: max(g.height / 40, 1.2)))
             }
             if zweit.count > 1 {
                 var linie = Path()
                 linie.addLines(punkte(zweit))
-                ctx.stroke(linie, with: .color(zweitFarbe), style: StrokeStyle(lineWidth: max(g.height / 55, 1), dash: [5, 4]))
+                kurven.append(Kurve(linie, strich: zweitFarbe, breite: max(g.height / 55, 1), strichelung: [5, 4]))
             }
+            return kurven
         }
     }
 }

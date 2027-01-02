@@ -7,7 +7,8 @@ final class MesswerteErweiterung: TouchDeckPlugin {
     override var grundstock: Bool { true }
     override var kacheln: [KachelArt] {
         [KachelArt(typ: "sensor", name: "Messwert", breite: 4, hoehe: 5, titel: "CPU", gruppe: .mac, farbe: "cyan",
-                   werte: ["haupt": "cpu.last", "zweit": "cpu.temperatur"])]
+                   werte: ["haupt": "cpu.last", "zweit": "cpu.temperatur"])
+            .mit(.nie("geht immer"))]
     }
     override func takt(_ typen: Set<String>) { Messwerte.aktuell.sammeln(typen.contains("sensor")) }
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView { AnyView(SensorKachel(daten: daten)) }

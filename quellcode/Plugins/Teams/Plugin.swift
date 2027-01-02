@@ -78,7 +78,7 @@ final class TeamsErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_TeamsPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_TeamsPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

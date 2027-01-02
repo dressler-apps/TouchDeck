@@ -37,6 +37,9 @@ final class Spotify {
     private(set) var lautstaerke: Int?
     /// Ein anderes Gerät spielt: Dann geht die Lautstärke über die Web-API.
     private(set) var fern = false
+    /// Stand aus der Web-API, für alle Anzeigen; `nil` ohne Anmeldung.
+    private(set) var wiedergabe: Wiedergabe?
+    @ObservationIgnored private var gefragt = Date.distantPast
     @ObservationIgnored private var gesetzt = Date.distantPast
     @ObservationIgnored private var sendet = false
     private(set) var titel = ""
@@ -61,7 +64,7 @@ final class Spotify {
             MainActor.assumeIsolated { self?.lesen() }
         }
         takt = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.lesen() }
+            MainActor.assumeIsolated { self?.lesen(nurTakt: true) }
         }
         lesen()
     }
@@ -79,7 +82,8 @@ final class Spotify {
         !NSRunningApplication.runningApplications(withBundleIdentifier: Self.kennung).isEmpty
     }
 
-    func lesen() {
+    /// `nurTakt`: Angehalten genügt es, die Web-API einmal je Minute zu fragen.
+    func lesen(nurTakt: Bool = false) {
         // „tell application“ würde Spotify sonst starten.
         guard gestartet else { return leeren() }
         // Solange macOS nach der Erlaubnis fragt, keine weiteren Abfragen stapeln.
@@ -88,8 +92,18 @@ final class Spotify {
         Task {
             let antwort = await Self.skript(Self.abfrage)
             let web = SpotifyWeb.aktuell
-            let lauf = web.angemeldet ? await web.wiedergabe(SpotifyWerte.clientID) : nil
+            var lauf = wiedergabe
+            if !web.angemeldet {
+                lauf = nil
+            } else if !nurTakt || spielt || Date().timeIntervalSince(gefragt) > 55 {
+                gefragt = Date()
+                lauf = await web.wiedergabe(SpotifyWerte.clientID)
+                if let lauf { web.gehoert(lauf) }
+            }
             liest = false
+            // Nur echte Änderungen weitergeben: Jede ordnet das Fenster neu an.
+            if let neu = lauf, wiedergabe?.gleich(neu) == true { lauf = wiedergabe }
+            if lauf != wiedergabe { wiedergabe = lauf }
             uebernehmen(antwort, lauf)
         }
     }
@@ -103,6 +117,7 @@ final class Spotify {
         coverAdresse = ""
         lautstaerke = nil
         fern = false
+        wiedergabe = nil
     }
 
     private func uebernehmen(_ antwort: Antwort, _ lauf: Wiedergabe?) {

@@ -25,7 +25,9 @@ final class HalloErweiterung: TouchDeckPlugin {
     override var kennung: String { "beispiel" }
     override var name: String { "Beispiel: Zähler" }
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "beispiel.zaehler", name: "Zähler", breite: 5, hoehe: 5, wischbar: false)]
+        [KachelArt(typ: "beispiel.zaehler", name: "Zähler", breite: 5, hoehe: 5, wischbar: false)
+            // Pflicht: ob und wann ein Ersatz an die Stelle treten darf, siehe README.
+            .mit(.nie("zählt ohne Verbindung"))]
     }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
@@ -35,7 +37,7 @@ final class HalloErweiterung: TouchDeckPlugin {
 
 // Die beiden Einstiege heißen wie die Bibliothek („libHalloPlugin.dylib“ → „HalloPlugin“).
 @_cdecl("touchDeckSchnittstelle_HalloPlugin")
-public func schnittstelle() -> Int32 { 6 }
+public func schnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_HalloPlugin")
 public func erzeugen() -> UnsafeMutableRawPointer {

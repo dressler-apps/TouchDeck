@@ -157,11 +157,23 @@ import Testing
 
 @Test func spotifyZuletztGehoert() {
     let album = { (n: String) -> [String: Any] in ["uri": "spotify:album:\(n)", "name": n] }
-    let antwort: [String: Any] = ["items": ["b", "a", "b"].map { n -> [String: Any] in
-        ["track": ["album": album(n), "artists": [["uri": "spotify:artist:\(n)", "name": n]]]]
-    }]
+    func posten(_ n: String, _ titel: Int, _ minute: Int, kontext: Bool = false) -> [String: Any] {
+        var p: [String: Any] = ["played_at": "2027-01-02T10:\(String(format: "%02d", minute)):00.000Z",
+                                "track": ["uri": "spotify:track:\(n)\(titel)", "album": album(n),
+                                          "artists": [["uri": "spotify:artist:\(n)", "name": n]]]]
+        if kontext { p["context"] = ["type": "album", "uri": "spotify:album:\(n)"] }
+        return p
+    }
+    // „b“ lief als Album, „a“ mit drei Titeln, „einzeln“ nur mit einem.
+    let antwort: [String: Any] = ["items": [posten("einzeln", 1, 50), posten("b", 1, 40, kontext: true),
+                                            posten("a", 1, 30), posten("a", 2, 20), posten("a", 3, 10)]]
     let v = SpotifyWeb.Verlauf.lesen(antwort)
-    #expect(v.alben.map(\.name) == ["b", "a"] && v.kuenstler.map(\.uri) == ["spotify:artist:b", "spotify:artist:a"])
+    #expect(v.alben.map(\.name) == ["b", "a"])
+    #expect(v.kuenstler.map(\.name) == ["einzeln", "b", "a"])
+    // Gerade erst Gehörtes bleibt vorn, auch wenn die Antwort von Spotify älter ist.
+    var eben = SpotifyWeb.Eintrag(uri: "spotify:album:neu", name: "neu")
+    eben.zeit = Date(timeIntervalSince1970: 2_000_000_000).timeIntervalSince1970
+    #expect(SpotifyWeb.Verlauf(alben: [eben]).dazu(v).alben.map(\.name) == ["neu", "b", "a"])
     let liste = ["x", "a", "b"].map { SpotifyWeb.Eintrag(uri: "spotify:album:\($0)", name: $0) }
     #expect(SpotifyWeb.sortiert(liste, nach: v.alben.map(\.uri)).map(\.name) == ["b", "a", "x"])
     // Frühere Einträge für „Zuletzt“ werden übergangen.
@@ -355,4 +367,45 @@ import Testing
     #expect(alexa?.fern == true && alexa?.lautstaerke == 40)
     #expect(lauf(["name": "MeinMac", "type": "Computer", "volume_percent": 70])?.fern == false)
     #expect(lauf(["name": "TV", "type": "TV", "volume_percent": 30, "supports_volume": false])?.lautstaerke == nil)
+}
+
+@Test func sammelPluginHatEinenSchalter() {
+    var c = Config(layouts: [], aktivesLayout: "")
+    c.ohneModule = ["ton", "zeit.a", "zeit.b", "wetter"]
+    c.sammlungenAngleichen(["ton": "Mac", "akku": "Mac", "zeit.a": "Zeit", "zeit.b": "Zeit"])
+    #expect(c.ohneModule == ["zeit.a", "zeit.b", "wetter"])
+}
+
+@Test func spotifyGeraete() {
+    let antwort: [String: Any] = ["devices": [
+        ["id": "2", "name": "EchoKueche", "type": "Speaker", "is_active": false],
+        ["id": "1", "name": "Mac Studio", "type": "Computer", "is_active": false],
+        ["id": "3", "name": "EchoBuero", "type": "Speaker", "is_active": true],
+        ["id": "4", "name": "Gesperrt", "type": "Speaker", "is_restricted": true],
+    ]]
+    let liste = SpotifyWeb.Geraet.lesen(antwort)
+    #expect(liste.map(\.name) == ["EchoBuero", "EchoKueche", "Mac Studio"])
+    #expect(liste.first?.aktiv == true)
+    #expect(SpotifyWeb.Geraet.lesen(nil).isEmpty)
+}
+
+@Test func spotifyReiterUndSortierung() {
+    #expect(SpotifyKachel.Reiter.gezeigt(["suche", "alben", "suche"]) == [.suche, .alben])
+    #expect(SpotifyKachel.Reiter.gezeigt(nil).first == .alben)
+    let liste = [("b", "Zorro"), ("a10", "Abba"), ("a2", "Abba")].map { SpotifyWeb.Eintrag(uri: $0.0, name: $0.0, unter: $0.1) }
+    func namen(_ sortierung: String) -> [String] {
+        SpotifyStoebern(KachelDaten(werte: ["sortierung": sortierung])).ordnen(liste).map(\.name)
+    }
+    #expect(namen("name") == ["a2", "a10", "b"])
+    #expect(namen("interpret") == ["a2", "a10", "b"])
+    #expect(namen("gehoert") == ["b", "a10", "a2"])
+}
+
+@Test func spotifyWarteschlangeVerschieben() {
+    let liste = ["a", "b", "c"].map { SpotifyWeb.Eintrag(uri: $0, name: $0) }
+    let runter = SpotifyWeb.verschoben(liste, "a", um: 1)
+    #expect(runter?.0.map(\.uri) == ["b", "a", "c"] && runter?.1 == 0 && runter?.2 == 2)
+    let rauf = SpotifyWeb.verschoben(liste, "c", um: -1)
+    #expect(rauf?.0.map(\.uri) == ["a", "c", "b"] && rauf?.1 == 2 && rauf?.2 == 1)
+    #expect(SpotifyWeb.verschoben(liste, "a", um: -1) == nil && SpotifyWeb.verschoben(liste, "c", um: 1) == nil)
 }

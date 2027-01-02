@@ -30,19 +30,32 @@ enum Plugins {
 
     /// Muss vor dem ersten Lesen der Konfiguration laufen, damit Menü und Module vollständig sind.
     static func einrichten(eigenerOrdner: URL = eigenerOrdner,
+                           aktualisiert: URL = PluginUpdate.ordner,
                            erlaubt: Set<String> = Set(UserDefaults.standard.stringArray(forKey: erlaubtSchluessel) ?? [])) {
         guard eintraege.isEmpty else { return }
         func darf(_ datei: URL) -> Bool { abdruck(datei).map(erlaubt.contains) ?? false }
         var eigene = dateien(in: eigenerOrdner)
-        for datei in dateien(in: ordner) {
-            let name = datei.lastPathComponent, eingebaut = version(datei)
+        let zertifikat = PluginUpdate.eigenesZertifikat()
+        for mitgeliefert in dateien(in: ordner) {
+            let name = mitgeliefert.lastPathComponent
+            // Ein geladenes Update tritt an die Stelle des mitgelieferten, wenn es neuer und wie die App signiert ist.
+            var datei = mitgeliefert
+            let neuer = aktualisiert.appending(path: name)
+            if let zertifikat, ersetzt(version(neuer), version(mitgeliefert)), PluginUpdate.signiert(neuer, mit: zertifikat) {
+                datei = neuer
+            }
+            var eingebaut = version(datei)
             // Höchstens eine Fassung je Name wird geladen, sonst gäbe es ihre Typen doppelt.
             let gleiche = eigene.first { $0.lastPathComponent == name }
             eigene.removeAll { $0.lastPathComponent == name }
             guard let gleiche else {
-                aufnehmen(datei, mitgeliefert: true)
+                // Lässt sich das Update nicht laden, gilt wieder das mitgelieferte.
+                if !aufnehmen(datei, mitgeliefert: true) && datei != mitgeliefert {
+                    aufnehmen(mitgeliefert, mitgeliefert: true)
+                }
                 continue
             }
+            eingebaut = version(datei)
             if darf(gleiche), ersetzt(version(gleiche), eingebaut), aufnehmen(gleiche, mitgeliefert: false) {
                 eintraege.append(Eintrag(datei: datei, mitgeliefert: true, name: name, hinweis: "ersetzt durch eigene", version: eingebaut))
             } else {
@@ -190,6 +203,18 @@ enum Plugins {
         geladen.keys.sorted().compactMap { geladen[$0] }.filter { $0.kacheln.contains(where: \.brauchtGeraet) }
     }
 
+    /// Überschrift der Ersatzwahl; `nil`: Diese Kachelart wird nie ersetzt.
+    static func ersatzTitel(_ typ: Kachel.Typ) -> String? {
+        guard let art = Verzeichnis.kachel(typ) else { return nil }
+        if case let .beiAusfall(titel) = art.ersatz { return titel }
+        // Plugins vor Schnittstelle 9 kennen nur „braucht das Gerät“.
+        return art.ersatz == .offen && art.brauchtGeraet ? "Ohne \(fuer(typ)?.geraetName ?? "Gerät")" : nil
+    }
+
+    static func ausgefallen(_ typ: Kachel.Typ) -> Bool {
+        ersatzTitel(typ) != nil && fuer(typ)?.ausgefallen(typ.rawValue) == true
+    }
+
     /// Fertige Anordnungen aller eingeschalteten Plugins.
     static func vorlagen(hochkant: Bool, _ config: Config) -> [PluginVorlage] {
         geladen.keys.sorted().filter { config.aktiv(Modul(rawValue: $0)) }.flatMap { geladen[$0]?.vorlagen(hochkant: hochkant) ?? [] }
@@ -219,6 +244,9 @@ enum Plugins {
 
     /// Globale Werte der Plugins liegen in der Konfiguration.
     static func werteVerbinden(_ store: ConfigStore) {
+        var angeglichen = store.config
+        angeglichen.sammlungenAngleichen(sammlung)
+        if angeglichen.ohneModule != store.config.ohneModule { store.aendern { $0.ohneModule = angeglichen.ohneModule } }
         Wirt.favoriten = { store.config.favoriten }
         Wirt.favoritWechseln = { v in
             store.aendern { c in

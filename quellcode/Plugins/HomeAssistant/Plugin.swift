@@ -11,9 +11,12 @@ final class HomeAssistantErweiterung: TouchDeckPlugin {
     override var kennung: String { "homeAssistant" }
     override var name: String { "Home Assistant" }
 
+    override func ausgefallen(_ typ: String) -> Bool { an && !ha.verbunden && !Self.adresse.isEmpty }
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "haWert", name: "Home Assistant", breite: 4, hoehe: 5, titelHinweis: "Name aus Home Assistant"),
-         KachelArt(typ: "haAuto", name: "Auto (Volvo)", breite: 7, hoehe: 8, titelHinweis: "Name des Autos")]
+        [KachelArt(typ: "haWert", name: "Home Assistant", breite: 4, hoehe: 5, titelHinweis: "Name aus Home Assistant")
+            .mit(.beiAusfall("Ohne Home Assistant")),
+         KachelArt(typ: "haAuto", name: "Auto (Volvo)", breite: 7, hoehe: 8, titelHinweis: "Name des Autos")
+            .mit(.beiAusfall("Ohne Home Assistant"))]
     }
     override var freigaben: Set<String> { ["netz"] }
     override var dauerFreigaben: Set<String> { ["netz"] }
@@ -130,7 +133,7 @@ struct HAKachelWahl: View {
 }
 
 @_cdecl("touchDeckSchnittstelle_HomeAssistantPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_HomeAssistantPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

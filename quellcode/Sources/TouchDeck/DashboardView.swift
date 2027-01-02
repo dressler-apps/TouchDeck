@@ -53,11 +53,18 @@ struct DashboardView: View {
                 .environment(tastatur)
             .environment(editor)
             .environment(\.moduleAus, store.config.moduleAus)
+            .environment(\.standbild, standbild)
             .foregroundStyle(Theme.text)
         }
         .ignoresSafeArea()
         .onChange(of: store.gezeigt.format ?? "8:3", initial: true) { _, f in format(f) }
-        // Erst nach einer Weile umbauen, damit bei kurzen Aussetzern nichts springt; zurück geht es sofort.
+        .task {
+            while !standbild && !Task.isCancelled {
+                store.ausfaellePruefen { store.config.angebot($0) && Plugins.ausgefallen($0) }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+        // Das Layout „ohne Mischpult“ kommt nach derselben Wartezeit.
         .task(id: Plugins.geraetFehlt) {
             store.pultFehlt = false
             guard Plugins.geraetFehlt, !standbild else { return }

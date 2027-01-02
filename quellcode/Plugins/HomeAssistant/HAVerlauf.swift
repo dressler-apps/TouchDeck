@@ -73,7 +73,7 @@ struct HAVerlaufBild: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { zeit in
-            Canvas { g, groesse in
+            Linienbild { groesse in
                 let anzahl = 96, breite = groesse.width / CGFloat(anzahl)
                 let zahlen = HAVerlauf.zahlen(punkte, bis: zeit.date, anzahl: anzahl)
                 if let tief = zahlen.compactMap({ $0 }).min(), let hoch = zahlen.compactMap({ $0 }).max() {
@@ -87,8 +87,7 @@ struct HAVerlaufBild: View {
                         flaeche.addRect(CGRect(x: x, y: y, width: breite, height: groesse.height - y))
                         offen = true
                     }
-                    g.fill(flaeche, with: .color(farbe.opacity(0.08)))
-                    g.stroke(linie, with: .color(farbe.opacity(0.22)), lineWidth: 1)
+                    return [Kurve(flaeche, fuellung: farbe.opacity(0.08)), Kurve(linie, strich: farbe.opacity(0.22))]
                 } else {
                     var aktiv = Path(), ruhe = Path()
                     for (i, z) in HAVerlauf.zustaende(punkte, bis: zeit.date, anzahl: anzahl).enumerated() {
@@ -97,8 +96,7 @@ struct HAVerlaufBild: View {
                         let r = CGRect(x: x, y: groesse.height - h, width: breite, height: h)
                         if z { aktiv.addRect(r) } else { ruhe.addRect(r) }
                     }
-                    g.fill(aktiv, with: .color(Theme.orange.opacity(0.14)))
-                    g.fill(ruhe, with: .color(Theme.gruen.opacity(0.22)))
+                    return [Kurve(aktiv, fuellung: Theme.orange.opacity(0.14)), Kurve(ruhe, fuellung: Theme.gruen.opacity(0.22))]
                 }
             }
         }

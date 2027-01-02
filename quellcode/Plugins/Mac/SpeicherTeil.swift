@@ -7,7 +7,8 @@ final class SpeicherErweiterung: TouchDeckPlugin {
     override var grundstock: Bool { true }
     override var kacheln: [KachelArt] {
         [KachelArt(typ: "laufwerke", name: "Speicher", breite: 4, hoehe: 5, titel: "Speicher", gewicht: 1.15, gruppe: .mac,
-                   werte: ["laufwerke": "/"])]
+                   werte: ["laufwerke": "/"])
+            .mit(.nie("geht immer"))]
     }
     override func takt(_ typen: Set<String>) { Laufwerke.aktuell.sammeln(typen.contains("laufwerke")) }
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView { AnyView(LaufwerkeKachel(daten: daten)) }
