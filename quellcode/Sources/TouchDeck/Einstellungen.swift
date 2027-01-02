@@ -84,7 +84,7 @@ struct AppPanel: View {
                 zeile(.allgemein, "gearshape", "")
                 berechtigungen
             }
-            zeile(.plugins, "puzzlepiece.extension", "\(Modul.allCases.filter(store.config.aktiv).count) von \(Modul.allCases.count) an")
+            zeile(.plugins, "puzzlepiece.extension", "\(PluginEintrag.alle.filter(aktiv).count) von \(PluginEintrag.alle.count) an")
         }
         Section {
             zeile(.bibliothek, "books.vertical", "")
@@ -146,46 +146,51 @@ struct AppPanel: View {
         }
     }
 
-    /// Eine eingeklappte Liste aller Plugins. Das aufgeklappte zeigt darunter seine Einstellungen;
-    /// die Liste wird dafür an dieser Stelle geteilt, weil sich Abschnitte nicht schachteln lassen.
-    /// Die Teile eines Sammel-Plugins stehen unter seinem Namen, alle übrigen darunter.
-    @ViewBuilder private var pluginSchalter: some View {
-        let alle = Modul.allCases
-        let sammlungen = Set(Plugins.sammlung.values).sorted()
-        ForEach(sammlungen, id: \.self) { name in
-            pluginGruppe(name, alle.filter { Plugins.sammlung[$0.rawValue] == name })
+    /// Eine Zeile der Plugin-Liste; ein Sammel-Plugin steht mit all seinen Teilen in einer.
+    struct PluginEintrag: Identifiable {
+        var name: String
+        var module: [Modul]
+        var id: String { module[0].rawValue }
+
+        @MainActor static var alle: [PluginEintrag] { liste(Modul.allCases, sammlung: Plugins.sammlung) }
+
+        static func liste(_ module: [Modul], sammlung: [String: String]) -> [PluginEintrag] {
+            Dictionary(grouping: module) { sammlung[$0.rawValue] ?? $0.name }
+                .map { PluginEintrag(name: $0.key, module: $0.value) }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         }
-        pluginGruppe(sammlungen.isEmpty ? nil : "Weitere", alle.filter { Plugins.sammlung[$0.rawValue] == nil })
     }
 
-    /// Das aufgeklappte Plugin zeigt darunter seine Einstellungen.
-    @ViewBuilder private func pluginGruppe(_ titel: String?, _ module: [Modul]) -> some View {
-        let teilung = module.firstIndex { $0.rawValue == offen }.map { $0 + 1 } ?? module.count
+    /// Eine eingeklappte Liste aller Plugins. Das aufgeklappte zeigt darunter seine Einstellungen;
+    /// die Liste wird dafür an dieser Stelle geteilt, weil sich Abschnitte nicht schachteln lassen.
+    @ViewBuilder private var pluginSchalter: some View {
+        let alle = PluginEintrag.alle
+        let teilung = alle.firstIndex { $0.id == offen }.map { $0 + 1 } ?? alle.count
         Section {
-            ForEach(module.prefix(teilung)) { pluginZeile($0) }
-        } header: {
-            if let titel { Text(titel) }
+            ForEach(alle.prefix(teilung)) { pluginZeile($0) }
         }
-        if teilung > 0, let modul = module.prefix(teilung).last, modul.rawValue == offen {
-            pluginEinstellungen(modul)
+        if teilung > 0, let eintrag = alle.prefix(teilung).last, eintrag.id == offen {
+            pluginEinstellungen(eintrag)
         }
-        if teilung < module.count {
+        if teilung < alle.count {
             Section {
-                ForEach(module.dropFirst(teilung)) { pluginZeile($0) }
+                ForEach(alle.dropFirst(teilung)) { pluginZeile($0) }
             }
         }
     }
 
-    private func pluginZeile(_ modul: Modul) -> some View {
+    private func aktiv(_ eintrag: PluginEintrag) -> Bool { eintrag.module.contains(where: store.config.aktiv) }
+
+    private func pluginZeile(_ eintrag: PluginEintrag) -> some View {
         HStack(spacing: 8) {
-            Button { offen = offen == modul.rawValue ? nil : modul.rawValue } label: {
+            Button { offen = offen == eintrag.id ? nil : eintrag.id } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: offen == modul.rawValue ? "chevron.down" : "chevron.right")
+                    Image(systemName: offen == eintrag.id ? "chevron.down" : "chevron.right")
                         .foregroundStyle(.secondary).frame(width: 12)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(modul.name)
-                        let stand = [Plugins.version(kennung: modul.rawValue).map { "Version " + $0 },
-                                     store.config.aktiv(modul) ? pluginStand(modul) : nil]
+                        Text(eintrag.name)
+                        let stand = [Plugins.version(kennung: eintrag.id).map { "Version " + $0 },
+                                     aktiv(eintrag) && eintrag.module.count == 1 ? Plugins[eintrag.id]?.status : nil]
                             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
                         if !stand.isEmpty { Text(stand).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                     }
@@ -194,25 +199,24 @@ struct AppPanel: View {
                 .frame(minHeight: 34).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(modul.name + (offen == modul.rawValue ? ", einklappen" : ", ausklappen"))
-            Toggle(modul.name, isOn: Binding { store.config.aktiv(modul) } set: { an in
-                store.aendern { $0.schalten(modul, an) }
+            .accessibilityLabel(eintrag.name + (offen == eintrag.id ? ", einklappen" : ", ausklappen"))
+            Toggle(eintrag.name, isOn: Binding { aktiv(eintrag) } set: { an in
+                store.aendern { c in eintrag.module.forEach { c.schalten($0, an) } }
             })
             .labelsHidden()
         }
     }
 
-    private func pluginStand(_ modul: Modul) -> String? { Plugins[modul.rawValue]?.status }
-
-    @ViewBuilder private func pluginEinstellungen(_ modul: Modul) -> some View {
-        if !store.config.aktiv(modul) {
+    @ViewBuilder private func pluginEinstellungen(_ eintrag: PluginEintrag) -> some View {
+        if !aktiv(eintrag) {
             Section { Text("Ausgeschaltet. Zum Einrichten erst einschalten.").foregroundStyle(.secondary) }
         } else {
-            if let p = Plugins[modul.rawValue], p.einstellungenSymbol != nil {
+            let plugins = eintrag.module.compactMap { Plugins[$0.rawValue] }
+            if let p = plugins.first(where: { $0.einstellungenSymbol != nil }) {
                 p.einstellungen()
             } else {
                 Section {
-                    Text(Plugins[modul.rawValue]?.kacheln.isEmpty == true ? "Keine Einstellungen. Du wählst die Aktion beim Belegen einer Taste."
+                    Text(plugins.allSatisfy { $0.kacheln.isEmpty } ? "Keine Einstellungen. Du wählst die Aktion beim Belegen einer Taste."
                          : "Keine Einstellungen. Die Kacheln stellst Du beim Bearbeiten ein.")
                         .foregroundStyle(.secondary)
                 }

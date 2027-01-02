@@ -356,3 +356,10 @@ import Testing
     #expect(lauf(["name": "MeinMac", "type": "Computer", "volume_percent": 70])?.fern == false)
     #expect(lauf(["name": "TV", "type": "TV", "volume_percent": 30, "supports_volume": false])?.lautstaerke == nil)
 }
+
+@Test func sammelPluginHatEinenSchalter() {
+    var c = Config(layouts: [], aktivesLayout: "")
+    c.ohneModule = ["ton", "zeit.a", "zeit.b", "wetter"]
+    c.sammlungenAngleichen(["ton": "Mac", "akku": "Mac", "zeit.a": "Zeit", "zeit.b": "Zeit"])
+    #expect(c.ohneModule == ["zeit.a", "zeit.b", "wetter"])
+}

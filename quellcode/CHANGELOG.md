@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.15 – 02.01.2027
+### Besser
+- „Mac“ und „Uhr und Timer“ stehen in der Plugin-Liste als je ein Plugin mit einem Schalter
+
 ## 4.14 – 01.01.2027
 ### Neu
 - Spotify: Lautstärke direkt in der Kachel mit Balken und Leiser/Lauter; bei Wiedergabe auf anderen Geräten (z. B. Alexa) wird deren Lautstärke geregelt

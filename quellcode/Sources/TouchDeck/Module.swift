@@ -46,6 +46,14 @@ extension Config {
         else if aktiv(modul) { ohneModule.append(modul.rawValue) }
     }
 
+    /// Ein Sammel-Plugin hat nur einen Schalter: Ist nur ein Teil aus, ist wieder alles an.
+    mutating func sammlungenAngleichen(_ sammlung: [String: String]) {
+        for teile in Dictionary(grouping: sammlung.keys, by: { sammlung[$0]! }).values
+        where teile.contains(where: { !ohneModule.contains($0) }) {
+            ohneModule.removeAll { teile.contains($0) }
+        }
+    }
+
     var moduleAus: Set<Modul> { Set(Modul.allCases.filter { !aktiv($0) }) }
 
     func angebot(_ kachel: Kachel.Typ) -> Bool { Modul(kachel).map(aktiv) ?? true }

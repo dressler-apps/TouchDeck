@@ -219,6 +219,9 @@ enum Plugins {
 
     /// Globale Werte der Plugins liegen in der Konfiguration.
     static func werteVerbinden(_ store: ConfigStore) {
+        var angeglichen = store.config
+        angeglichen.sammlungenAngleichen(sammlung)
+        if angeglichen.ohneModule != store.config.ohneModule { store.aendern { $0.ohneModule = angeglichen.ohneModule } }
         Wirt.favoriten = { store.config.favoriten }
         Wirt.favoritWechseln = { v in
             store.aendern { c in
