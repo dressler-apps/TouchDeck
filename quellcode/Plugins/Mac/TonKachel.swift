@@ -68,7 +68,7 @@ struct TonKachel: View {
         HStack(spacing: 0.6 * u) {
             Image(systemName: g.standard ? "largecircle.fill.circle" : "circle").schrift(u, 1.6)
                 .foregroundStyle(g.standard ? Theme.cyan : Theme.gedimmt)
-            Text(g.name).schrift(u, 1.5, g.standard ? .bold : .regular).lineLimit(1)
+            Text(g.name).schrift(u, 1.5, g.standard ? .bold : .regular).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
         }
         .frame(maxHeight: .infinity)

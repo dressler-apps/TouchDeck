@@ -10,7 +10,7 @@ struct UhrKachel: View {
                 VStack(spacing: 0.5 * u) {
                     Text(t.date, format: .dateTime.hour().minute()).schrift(u, 6, .bold)
                     Text(t.date, format: .dateTime.weekday(.abbreviated).day().month())
-                        .schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
+                        .schrift(u, 2.3).foregroundStyle(Theme.gedimmt)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)

@@ -39,7 +39,7 @@ struct AkkuKachel: View {
                     VStack(alignment: .leading, spacing: 0.3 * u) {
                         HStack(spacing: 0.6 * u) {
                             Image(systemName: Self.zeichen(g.name)).schrift(u, 1.8)
-                            Text(g.name).schrift(u, 1.6)
+                            Text(g.name).schrift(u, 1.6).minimumScaleFactor(0.7)
                             Spacer(minLength: 0)
                             Text("\(g.prozent) %").schrift(u, 1.8, .heavy).foregroundStyle(farbe)
                         }
