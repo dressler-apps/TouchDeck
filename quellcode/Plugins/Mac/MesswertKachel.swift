@@ -100,8 +100,10 @@ struct MesswertWahl: View {
 
     static func liste(_ werte: [String: Messwerte.Groesse], titel: String) -> Zielliste {
         let bereiche = [("cpu", "Prozessor"), ("gpu", "Grafik"), ("ram", "Speicher"), ("mac", "Mac"),
-                        ("ssd", "Mac"), ("wlan", "Netz"), ("netz", "Netz")]
-        let ziele = Messwerte.namen.map { id, name in
+                        ("ssd", "Mac"), ("wlan", "Netz"), ("netz", "Netz"), ("akku", "Akku")]
+        // Ohne eingebauten Akku gibt es diese Gruppe nicht.
+        let hatAkku = werte["akku.stand"] != nil
+        let ziele = Messwerte.namen.filter { hatAkku || !$0.key.hasPrefix("akku.") }.map { id, name in
             let kurz = String(id.prefix { $0 != "." })
             let gruppe = bereiche.first { $0.0 == kurz }?.1 ?? "Sonstiges"
             let g = werte[id]
@@ -109,7 +111,7 @@ struct MesswertWahl: View {
                         stand: g.map { "\($0.zahl) \($0.einheit)" } ?? "")
         }
         .sorted { $0.name < $1.name }
-        let gruppen = ["Prozessor", "Grafik", "Speicher", "Netz", "Mac"]
+        let gruppen = ["Prozessor", "Grafik", "Speicher", "Netz", "Mac"] + (hatAkku ? ["Akku"] : [])
         return Zielliste(art: "messwert", titel: titel, ziele: ziele,
                          orte: gruppen.map { Zielort(id: $0, name: $0) }, gruppen: gruppen)
     }

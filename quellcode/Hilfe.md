@@ -67,6 +67,8 @@ Das Format **hochkant** passt ein Layout an ein gedrehtes Display an: Die Kachel
 ## Kacheln {#kacheln}
 Prozessor, Grafik, Arbeitsspeicher, Stromaufnahme, Lüfter, Netzwerk und Laufwerke; Wetter mit Vorhersage, Sonnenverlauf und Mondphase; Uhr, Kalender und Termine, Akku und Ton.
 
+Am MacBook bietet die Kachel **Messwert** auch den eingebauten Akku an: Ladestand, ob er lädt oder entlädt, Ladeleistung, Stromverbrauch aus dem Akku und Batteriegesundheit.
+
 ## Timer und Countdown {#timer}
 **Timer:** Zeit mit 5, 10, 25 oder ±1 Minute wählen, dann ▶. Am Ende läutet er eine halbe Minute und blinkt, bis Du ihn antippst. Er läuft auch auf anderen Seiten weiter, aber nicht über das Beenden von TouchDeck hinaus. Das Zeichen oben rechts wechselt zur Stoppuhr. Beim Bearbeiten lässt sich **Pomodoro** wählen.
 

@@ -92,6 +92,19 @@ enum Quellen {
         return ergebnis
     }
 
+    // MARK: Akku
+
+    /// Der eingebaute Akku; nil an einem Mac ohne Akku.
+    static func akku() -> MacAkku? {
+        dienste("AppleSmartBattery").compactMap { dienst -> MacAkku? in
+            defer { IOObjectRelease(dienst) }
+            var felder: Unmanaged<CFMutableDictionary>?
+            guard IORegistryEntryCreateCFProperties(dienst, &felder, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+                  let werte = felder?.takeRetainedValue() as? [String: Any] else { return nil }
+            return MacAkku(werte)
+        }.first
+    }
+
     // MARK: Laufwerke
 
     private static func dienste(_ klasse: String) -> [io_service_t] {
