@@ -90,11 +90,17 @@ struct SpotifyKachel: View {
                     }
                 }
             }
-        }
-        .background {
-            if ansicht.cover == .hintergrund, let bild = Spotify.aktuell.cover {
-                Color.clear.overlay(Image(nsImage: bild).resizable().scaledToFill())
-                    .clipShape(RoundedRectangle(cornerRadius: 2.4 * u)).opacity(0.25).allowsHitTesting(false)
+            // Innerhalb der Kachel: Hinter ihrer Fläche wäre beides unsichtbar.
+            .background(alignment: .bottom) {
+                if ansicht.balken == .kachel && anzeige {
+                    SpotifyBalken().opacity(0.35).allowsHitTesting(false)
+                }
+            }
+            .background {
+                if ansicht.cover == .hintergrund, let bild = Spotify.aktuell.cover {
+                    Color.clear.overlay(Image(nsImage: bild).resizable().scaledToFill())
+                        .clipShape(RoundedRectangle(cornerRadius: 2 * u)).opacity(0.25).allowsHitTesting(false)
+                }
             }
         }
         .task(id: Stand(reiter: jetzt, weg: weg, suchwort: suchwort, angemeldet: web.angemeldet, versuch: versuch)) { await laden() }

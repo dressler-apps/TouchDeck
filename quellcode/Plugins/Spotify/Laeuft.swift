@@ -20,8 +20,8 @@ struct SpotifyAnsicht: Equatable {
         var name: String { self == .normal ? "normal" : self == .gross ? "groß" : "zusätzlich als Hintergrund" }
     }
     enum Balken: String, CaseIterable {
-        case streifen, gross, aus
-        var name: String { self == .streifen ? "Streifen unten" : self == .gross ? "groß hinter der Liste" : "aus" }
+        case kachel, gross, streifen, aus
+        var name: String { self == .kachel ? "hinter der ganzen Kachel" : self == .gross ? "groß hinter der Liste" : self == .streifen ? "Streifen unten" : "aus" }
     }
     enum Schrift: String, CaseIterable {
         case klein, mittel, gross
@@ -31,7 +31,7 @@ struct SpotifyAnsicht: Equatable {
 
     var rechts = Rechts.titel
     var cover = Cover.normal
-    var balken = Balken.streifen
+    var balken = Balken.kachel
     var schrift = Schrift.mittel
     var lautstaerke = true
     var geraet = true
@@ -39,7 +39,7 @@ struct SpotifyAnsicht: Equatable {
     init(_ daten: KachelDaten) {
         rechts = daten.werte["rechts"].flatMap(Rechts.init) ?? .titel
         cover = daten.werte["cover"].flatMap(Cover.init) ?? .normal
-        balken = daten.werte["balken"].flatMap(Balken.init) ?? .streifen
+        balken = daten.werte["balken"].flatMap(Balken.init) ?? .kachel
         schrift = daten.werte["schrift"].flatMap(Schrift.init) ?? .mittel
         lautstaerke = daten.werte["lautstaerke"] != "aus"
         geraet = daten.werte["geraet"] != "aus"
@@ -53,8 +53,6 @@ struct SpotifyAnzeige: View {
     /// Ein Tipp auf das Gerät öffnet die Auswahl.
     var geraeteZeigen: () -> Void
     @Environment(\.u) private var u
-    /// Der Ton kommt aus diesem Mac: Die Balken folgen ihm dann wirklich.
-    @State private var hier = false
     @State private var album: [SpotifyWeb.Eintrag] = []
     @State private var danach: [SpotifyWeb.Eintrag] = []
 
@@ -85,22 +83,17 @@ struct SpotifyAnzeige: View {
             } else {
                 Titelliste(elemente: liste, zeilenhoehe: 5.6 * u, abstand: 0.4 * u,
                            laufend: liste.firstIndex { $0.uri == lauf?.titelURI }) { i, e in zeile(i, e) }
-                    .background(alignment: .bottom) {
-                        if ansicht.balken == .gross { balken.opacity(0.3).allowsHitTesting(false) }
-                    }
             }
             fuss
             if !liste.isEmpty && ansicht.balken == .streifen {
                 balken.frame(height: 7 * u).opacity(0.8)
             }
         }
-        .padding(.horizontal, 0.6 * u)
-        .task {
-            while !Task.isCancelled {
-                hier = Tonspektrum.aktuell.spotifyGibtTonAus
-                try? await Task.sleep(for: .seconds(2))
-            }
+        // Die Balken liegen hinter Liste und Knöpfen und nutzen die ganze Höhe.
+        .background(alignment: .bottom) {
+            if ansicht.balken == .gross && !liste.isEmpty { balken.opacity(0.45).allowsHitTesting(false) }
         }
+        .padding(.horizontal, 0.6 * u)
         .task(id: lauf?.albumEintrag?.uri) {
             let web = SpotifyWeb.aktuell
             guard web.angemeldet, let offen = lauf?.albumEintrag else { return album = [] }
@@ -168,7 +161,8 @@ struct SpotifyAnzeige: View {
                 }
             }
             Spacer(minLength: 0)
-            if lauf != nil && !hier && ansicht.balken != .aus {
+            // Vom eigenen Mac kommen die Pegel ohnehin echt.
+            if lauf?.fern == true && ansicht.balken != .aus {
                 let m = Mithoeren.aktuell
                 if m.verweigert && m.an {
                     knopf("Mikrofon nicht erlaubt ›", "mic.slash") { Wirt.freigabenZeigen() }
@@ -182,22 +176,9 @@ struct SpotifyAnzeige: View {
         }
     }
 
-    /// Ohne „aus“ in den Einstellungen: vom Mac, aus dem Raum oder nachempfunden.
     @ViewBuilder private var balken: some View {
-        if ansicht.balken == .aus {
-            Color.clear
-        } else if hier {
-            TonspektrumAnsicht()
-        } else if let lauf {
-            if Mithoeren.aktuell.an && !Mithoeren.aktuell.verweigert && lauf.spielt {
-                MithoerBalken()
-            } else {
-                // Angehalten bleibt die Stelle stehen, dann ändert sich auch nichts am Bild.
-                Pegelbalken { Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(Date())) }
-            }
-        } else {
-            Color.clear
-        }
+        // Hinter der ganzen Kachel zeichnet sie die Kachel selbst.
+        if ansicht.balken == .aus || ansicht.balken == .kachel { Color.clear } else { SpotifyBalken() }
     }
 
     private func knopf(_ text: String, _ symbol: String, _ tun: @escaping () -> Void) -> some View {
@@ -207,6 +188,35 @@ struct SpotifyAnzeige: View {
             .background(Capsule().fill(.white.opacity(0.10)))
             .contentShape(Capsule())
             .onTapGesture { if !Sperre.aktiv { tun() } }
+    }
+}
+
+/// Die Pegel: vom Mac, aus dem Raum oder nachempfunden.
+struct SpotifyBalken: View {
+    /// Der Ton kommt aus diesem Mac: Die Balken folgen ihm dann wirklich.
+    @State private var hier = false
+
+    var body: some View {
+        ZStack {
+            if hier {
+                TonspektrumAnsicht()
+            } else if let lauf = Spotify.aktuell.wiedergabe {
+                if Mithoeren.aktuell.an && !Mithoeren.aktuell.verweigert && lauf.spielt {
+                    MithoerBalken()
+                } else {
+                    // Angehalten bleibt die Stelle stehen, dann ändert sich auch nichts am Bild.
+                    Pegelbalken { Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(Date())) }
+                }
+            } else {
+                Color.clear
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                hier = Tonspektrum.aktuell.spotifyGibtTonAus
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
     }
 }
 

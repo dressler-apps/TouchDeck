@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.19 – 02.01.2027
+### Besser
+- Spotify: Die Pegelbalken liegen groß hinter der ganzen Kachel; nur hinter der Titelliste oder als schmaler Streifen bleiben sie wählbar
+
 ## 4.18 – 02.01.2027
 ### Neu
 - Spotify: Neue Ansicht mit großem Cover und den Titeln des Albums oder den nächsten Titeln; je Kachel einstellbar
