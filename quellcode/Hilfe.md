@@ -100,7 +100,9 @@ Läuft Musik **auf diesem Mac**, zeigt die Kachel rechts ein **Spektrum**, darü
 
 Unter **Geräte** (oder mit einem Tipp auf „Spielt auf …“) legst Du fest, wo die Musik spielt: dieser Mac, Lautsprecher, Alexa oder Handy, wie unter „Connect“ in Spotify. Es erscheint, was Spotify gerade meldet. Fehlt ein Lautsprecher, benutze ihn einmal kurz und öffne den Bereich erneut.
 
-**Alben**, **Künstler** und **Playlists** zeigen das zuletzt Gehörte zuerst, Alben und Künstler auch dann, wenn sie nicht gespeichert sind. Die Liste schiebst Du mit dem Finger. **▶** rechts spielt das ganze Album, den Künstler oder die Playlist, Antippen daneben öffnet. Bei einem Titel spielt Antippen, gedrückt halten reiht ihn ein. Als gehört gilt ein Album, wenn es als Album lief oder mindestens drei Titel daraus. Die Suche hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht. Spotify liefert je Art höchstens 10 Treffer.
+**Alben**, **Künstler** und **Playlists** zeigen das zuletzt Gehörte zuerst, darunter das Gespeicherte. Die Liste schiebst Du mit dem Finger, **Zurück** bringt Dich an dieselbe Stelle. Antippen öffnet die Seite eines Künstlers, Albums oder einer Playlist, **▶** spielt alles davon. Auf der Künstlerseite wechselst Du zwischen Alben, Singles und Compilations, von einem Album kommst Du mit **Künstler ›** dorthin. Bei einem Titel spielt Antippen, **+** reiht ihn ein. Als gehört gilt ein Album, wenn es als Album lief oder mindestens drei Titel daraus. Listen werden kurz aufgehoben; **↻** lädt sie neu.
+
+Die **Suche** filtert nach Künstlern, Alben, Titeln oder Playlists, lädt auf Wunsch mehr Treffer und merkt sich die letzten Suchwörter. Sie hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht.
 
 ## Nachrichten und WhatsApp
 

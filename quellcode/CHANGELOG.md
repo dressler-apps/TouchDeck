@@ -1,5 +1,12 @@
 # Release Log
 
+## 4.20 – 02.01.2027
+### Neu
+- Spotify: Seiten für Künstler, Alben und Playlists mit großem Cover; beim Künstler Alben, Singles und Compilations, neueste zuerst
+- Spotify: Suche mit Filtern, „Mehr laden“ und den letzten Suchwörtern; Titel mit „+“ einreihen
+### Besser
+- Spotify: „Zurück“ landet an derselben Stelle der Liste; größere Tippziele
+
 ## 4.19 – 02.01.2027
 ### Besser
 - Spotify: Die Pegelbalken liegen groß hinter der ganzen Kachel; nur hinter der Titelliste oder als schmaler Streifen bleiben sie wählbar

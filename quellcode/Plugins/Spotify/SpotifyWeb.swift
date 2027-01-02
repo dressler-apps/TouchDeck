@@ -20,6 +20,11 @@ final class SpotifyWeb {
         var zeit: Double?
         /// Länge eines Titels in Sekunden.
         var dauer: Double?
+        /// Erscheinungsdatum, Jahr oder ganzer Tag.
+        var datum: String?
+        /// Erster Interpret, für den Weg vom Album zum Künstler.
+        var kuenstlerURI: String?
+        var jahr: String { String((datum ?? "").prefix(4)) }
         var id: String { uri }
         var art: String { uri.split(separator: ":").dropFirst().first.map(String.init) ?? "" }
         var kennung: String { uri.split(separator: ":").last.map(String.init) ?? "" }
@@ -167,10 +172,17 @@ final class SpotifyWeb {
 
     // MARK: Abfragen
 
+    /// Listen, die sich selten ändern, werden eine Weile aufgehoben: Zurückblättern kostet dann keine Anfrage.
+    @ObservationIgnored private var aufgehoben: [String: (bis: Date, antwort: Any)] = [:]
+
+    func vergessen() { aufgehoben = [:] }
+
     private static let basis = "https://api.spotify.com/v1/"
 
     private func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], koerper: [String: Any]? = nil,
-                          clientID: String) async -> Any? {
+                          merken: TimeInterval = 0, clientID: String) async -> Any? {
+        let schluessel = pfad + "?" + parameter.sorted { $0.key < $1.key }.map { $0.key + "=" + $0.value }.joined(separator: "&")
+        if merken > 0, let alt = aufgehoben[schluessel], alt.bis > Date() { return alt.antwort }
         guard Date() >= gesperrtBis else {
             meldung = "Spotify bremst bis " + gesperrtBis.formatted(date: .omitted, time: .shortened) + " Uhr"
             return nil
@@ -213,7 +225,9 @@ final class SpotifyWeb {
             return nil
         }
         meldung = ""
-        return (try? JSONSerialization.jsonObject(with: daten)) ?? [String: Any]()
+        let w = (try? JSONSerialization.jsonObject(with: daten)) ?? [String: Any]()
+        if merken > 0 { aufgehoben[schluessel] = (Date() + merken, w) }
+        return w
     }
 
     /// Ein Eintrag aus einer Antwort; manche Listen verpacken ihn in „album“, „item“ oder „track“.
@@ -226,7 +240,9 @@ final class SpotifyWeb {
         let bilder = (w["images"] ?? (w["album"] as? [String: Any])?["images"]) as? [[String: Any]] ?? []
         let bild = bilder.last { (($0["width"] as? NSNumber)?.intValue ?? 0) >= 100 } ?? bilder.first
         return Eintrag(uri: uri, name: name, unter: namen ?? (w["owner"] as? [String: Any])?["display_name"] as? String ?? "",
-                       bild: bild?["url"] as? String, dauer: (w["duration_ms"] as? NSNumber).map { $0.doubleValue / 1000 })
+                       bild: bild?["url"] as? String, dauer: (w["duration_ms"] as? NSNumber).map { $0.doubleValue / 1000 },
+                       datum: (w["release_date"] ?? (w["album"] as? [String: Any])?["release_date"]) as? String,
+                       kuenstlerURI: (w["artists"] as? [[String: Any]])?.first?["uri"] as? String)
     }
 
     nonisolated static func eintraege(_ liste: Any?) -> [Eintrag] {
@@ -234,11 +250,11 @@ final class SpotifyWeb {
     }
 
     /// Lange Listen kommen seitenweise; nach vier Seiten ist Schluss.
-    private func seite(_ pfad: String, _ parameter: [String: String], _ clientID: String) async -> [Eintrag]? {
+    private func seite(_ pfad: String, _ parameter: [String: String], _ clientID: String, merken: TimeInterval = 0) async -> [Eintrag]? {
         var (pfad, parameter) = (pfad, parameter)
         var alle: [Eintrag] = []
         for nummer in 0..<4 {
-            guard let w = await anfragen("GET", pfad, parameter, clientID: clientID) as? [String: Any] else {
+            guard let w = await anfragen("GET", pfad, parameter, merken: merken, clientID: clientID) as? [String: Any] else {
                 return nummer == 0 ? nil : alle
             }
             // Gefolgte Künstler stecken eine Ebene tiefer.
@@ -250,22 +266,29 @@ final class SpotifyWeb {
         return alle
     }
 
-    func playlists(_ id: String) async -> [Eintrag]? { await seite("me/playlists", ["limit": "50"], id) }
-    func alben(_ id: String) async -> [Eintrag]? { await seite("me/albums", ["limit": "50"], id) }
-    func kuenstler(_ id: String) async -> [Eintrag]? { await seite("me/following", ["type": "artist", "limit": "50"], id) }
+    func playlists(_ id: String) async -> [Eintrag]? { await seite("me/playlists", ["limit": "50"], id, merken: 600) }
+    func alben(_ id: String) async -> [Eintrag]? { await seite("me/albums", ["limit": "50"], id, merken: 600) }
+    func kuenstler(_ id: String) async -> [Eintrag]? {
+        await seite("me/following", ["type": "artist", "limit": "50"], id, merken: 600)
+    }
     func warteschlange(_ id: String) async -> [Eintrag]? { await seite("me/player/queue", [:], id) }
 
-    /// Was in einer Playlist, einem Album oder bei einem Künstler steckt.
+    /// Titel einer Playlist oder eines Albums.
     func inhalt(_ e: Eintrag, _ id: String) async -> [Eintrag]? {
-        switch e.art {
-        case "album": await seite("albums/\(e.kennung)/tracks", ["limit": "50"], id)
-        case "artist": await seite("artists/\(e.kennung)/albums", ["include_groups": "album", "limit": "10"], id)
-        default: await seite("playlists/\(e.kennung)/items", ["limit": "50"], id)
-        }
+        e.art == "album" ? await seite("albums/\(e.kennung)/tracks", ["limit": "50"], id, merken: 3600)
+            : await seite("playlists/\(e.kennung)/items", ["limit": "50"], id, merken: 600)
     }
 
-    func singles(_ e: Eintrag, _ id: String) async -> [Eintrag]? {
-        await seite("artists/\(e.kennung)/albums", ["include_groups": "single", "limit": "10"], id)
+    /// Veröffentlichungen eines Künstlers einer Art (`album`, `single`, `compilation`), das Neueste zuerst.
+    func werke(_ e: Eintrag, _ art: String, _ id: String) async -> [Eintrag]? {
+        await seite("artists/\(e.kennung)/albums", ["include_groups": art, "limit": "10"], id, merken: 3600)?
+            .sorted { ($0.datum ?? "") > ($1.datum ?? "") }
+    }
+
+    /// Bild und Name eines Künstlers; der Verlauf kennt nur den Namen.
+    func kuenstler(uri: String, _ id: String) async -> Eintrag? {
+        let kennung = uri.split(separator: ":").last.map(String.init) ?? ""
+        return await anfragen("GET", "artists/\(kennung)", [:], merken: 3600, clientID: id).flatMap(Self.eintrag)
     }
 
     // MARK: Zuletzt gehört
@@ -422,10 +445,11 @@ final class SpotifyWeb {
         await anfragen("PUT", "me/player/volume", ["volume_percent": String(wert)], clientID: id) != nil
     }
 
-    func suchen(_ text: String, _ id: String) async -> [Eintrag]? {
-        guard let w = await anfragen("GET", "search", ["q": text, "type": "track,album,artist,playlist", "limit": "10"],
-                                     clientID: id) as? [String: Any] else { return nil }
-        return ["albums", "artists", "playlists", "tracks"].flatMap { Self.eintraege((w[$0] as? [String: Any])?["items"]) }
+    /// `arten` wie bei Spotify, z. B. „album“; je Art höchstens 10 Treffer, weitere über `ab`.
+    func suchen(_ text: String, arten: String = "artist,album,track,playlist", ab: Int = 0, _ id: String) async -> [Eintrag]? {
+        guard let w = await anfragen("GET", "search", ["q": text, "type": arten, "limit": "10", "offset": String(ab)],
+                                     merken: 3600, clientID: id) as? [String: Any] else { return nil }
+        return ["artists", "albums", "tracks", "playlists"].flatMap { Self.eintraege((w[$0] as? [String: Any])?["items"]) }
     }
 
     func einreihen(_ e: Eintrag, _ id: String) async {
