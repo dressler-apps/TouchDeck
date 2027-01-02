@@ -46,6 +46,72 @@ struct SpotifyAnsicht: Equatable {
     }
 }
 
+/// Wie die Bibliothek einer Kachel sich verhält.
+struct SpotifyStoebern: Equatable {
+    enum Sortierung: String, CaseIterable {
+        case gehoert, spotify, name, interpret
+        var name: String {
+            switch self {
+            case .gehoert: "zuletzt gehört zuerst"
+            case .spotify: "wie in Spotify"
+            case .name: "nach Name"
+            case .interpret: "nach Interpret"
+            }
+        }
+    }
+    enum Umfang: String, CaseIterable {
+        case beides, gehoert, gespeichert
+        var name: String {
+            switch self {
+            case .beides: "zuletzt Gehörtes und Gespeichertes"
+            case .gehoert: "nur zuletzt Gehörtes"
+            case .gespeichert: "nur Gespeichertes"
+            }
+        }
+    }
+    enum Darstellung: String, CaseIterable {
+        case liste, raster
+        var name: String { self == .liste ? "Liste" : "Raster mit großen Covern" }
+    }
+    enum NachStart: String, CaseIterable {
+        case anzeige, bleiben
+        var name: String { self == .anzeige ? "zur laufenden Musik" : "in der Liste bleiben" }
+    }
+    enum Rueckkehr: String, CaseIterable {
+        case nie = "0", zwei = "2", fuenf = "5"
+        var name: String { self == .nie ? "nie" : "nach \(rawValue) Minuten" }
+    }
+
+    var sortierung: Sortierung
+    var umfang: Umfang
+    var darstellung: Darstellung
+    var nachStart: NachStart
+    var rueckkehr: Rueckkehr
+    /// „auto“, „zuletzt“ oder ein Reiter.
+    var start: String
+
+    init(_ daten: KachelDaten) {
+        sortierung = daten.werte["sortierung"].flatMap(Sortierung.init) ?? .gehoert
+        umfang = daten.werte["umfang"].flatMap(Umfang.init) ?? .beides
+        darstellung = daten.werte["darstellung"].flatMap(Darstellung.init) ?? .liste
+        nachStart = daten.werte["nachstart"].flatMap(NachStart.init) ?? .anzeige
+        rueckkehr = daten.werte["rueckkehr"].flatMap(Rueckkehr.init) ?? .zwei
+        start = daten.werte["start"] ?? "auto"
+    }
+
+    /// Ordnet nach Name oder Interpret; sonst bleibt die Reihenfolge.
+    func ordnen(_ liste: [SpotifyWeb.Eintrag]) -> [SpotifyWeb.Eintrag] {
+        switch sortierung {
+        case .name: liste.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case .interpret: liste.sorted {
+            ($0.unter.isEmpty ? $0.name : $0.unter + " " + $0.name)
+                .localizedStandardCompare($1.unter.isEmpty ? $1.name : $1.unter + " " + $1.name) == .orderedAscending
+        }
+        default: liste
+        }
+    }
+}
+
 /// Rechts neben dem Cover, solange kein Bereich gewählt ist: die Titel des Albums oder was als Nächstes kommt.
 /// Titel, Interpret und Fortschritt stehen beim Cover und hier kein zweites Mal.
 struct SpotifyAnzeige: View {

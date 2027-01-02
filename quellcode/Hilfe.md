@@ -102,6 +102,8 @@ Unter **Geräte** (oder mit einem Tipp auf „Spielt auf …“) legst Du fest, 
 
 **Alben**, **Künstler** und **Playlists** zeigen das zuletzt Gehörte zuerst, darunter das Gespeicherte. Die Liste schiebst Du mit dem Finger, **Zurück** bringt Dich an dieselbe Stelle. Antippen öffnet die Seite eines Künstlers, Albums oder einer Playlist, **▶** spielt alles davon. Auf der Künstlerseite wechselst Du zwischen Alben, Singles und Compilations, von einem Album kommst Du mit **Künstler ›** dorthin. Bei einem Titel spielt Antippen, **+** reiht ihn ein. Als gehört gilt ein Album, wenn es als Album lief oder mindestens drei Titel daraus. Listen werden kurz aufgehoben; **↻** lädt sie neu.
 
+Je Kachel stellst Du beim Bearbeiten ein, welche Bereiche in welcher Reihenfolge erscheinen, womit die Kachel öffnet, wie sortiert wird (zuletzt gehört, wie in Spotify, Name, Interpret), ob Liste oder Raster mit großen Covern, wie groß die Schrift ist, was nach dem Abspielen passiert und wann es ohne Bedienung zurückgeht.
+
 Die **Suche** filtert nach Künstlern, Alben, Titeln oder Playlists, lädt auf Wunsch mehr Treffer und merkt sich die letzten Suchwörter. Sie hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht.
 
 ## Nachrichten und WhatsApp

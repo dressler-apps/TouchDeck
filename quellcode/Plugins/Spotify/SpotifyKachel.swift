@@ -23,9 +23,11 @@ struct SpotifyKachel: View {
             }
         }
 
-        /// Gewählte Reiter in fester Reihenfolge; ohne Angabe alle.
+        /// Gewählte Reiter in der gespeicherten Reihenfolge; ohne Angabe alle.
         static func gezeigt(_ wahl: [String]?) -> [Reiter] {
-            allCases.filter { wahl?.contains($0.rawValue) ?? true }
+            guard let wahl else { return [.alben, .kuenstler, .playlists, .suche, .schlange, .geraete] }
+            var gesehen = Set<Reiter>()
+            return wahl.compactMap(Reiter.init).filter { gesehen.insert($0).inserted }
         }
 
         /// Gegenstück zu `gezeigt` für die Einstellungen.
@@ -49,7 +51,12 @@ struct SpotifyKachel: View {
         /// „Mehr ›“ zu einer Art oder die nächsten Treffer.
         case mehr(String)
         case gesucht(String)
+        /// Eine Zeile im Raster.
+        case reihe([SpotifyWeb.Eintrag])
     }
+    @Environment(\.bausteinID) private var baustein
+    /// Zählt Bedienungen ohne Zustandswechsel, etwa Blättern.
+    @State private var bedient = 0
     /// Suche: `nil` für alles, sonst eine Art.
     @State private var suchart: String?
     @State private var seiten = 1
@@ -71,6 +78,10 @@ struct SpotifyKachel: View {
     private var id: String { SpotifyWerte.clientID }
     private var reiter: [Reiter] { Reiter.gezeigt(SpotifyWerte.reiter(daten)) }
     private var ansicht: SpotifyAnsicht { SpotifyAnsicht(daten) }
+    private var stoebern: SpotifyStoebern { SpotifyStoebern(daten) }
+    /// Schrift und Zeilen der Listen.
+    private var lu: CGFloat { u * ansicht.schrift.faktor }
+    private var merkschluessel: String { "spotifyReiter." + baustein }
     private var angetippt: Reiter? { gewaehlt.flatMap { reiter.contains($0) || $0 == .geraete ? $0 : nil } }
     /// Läuft Musik und ist kein Bereich gewählt, steht dort das Spektrum.
     private var anzeige: Bool { ansicht.rechts != .bibliothek && angetippt == nil && weg.isEmpty
@@ -127,13 +138,20 @@ struct SpotifyKachel: View {
             }
         }
         .task(id: Stand(reiter: jetzt, weg: weg, suchwort: suchwort, angemeldet: web.angemeldet, versuch: versuch,
-                        art: (suchart ?? "") + "|" + gruppe + "|" + String(seiten))) { await laden() }
+                        art: (suchart ?? "") + "|" + gruppe + "|" + String(seiten) + "|" + stoebern.sortierung.rawValue
+                        + stoebern.umfang.rawValue)) { await laden() }
         .onChange(of: suchwort) { (suchart, seiten) = (nil, 1) }
-        // Eine Weile ohne Bedienung: zurück zum Spektrum.
-        .task(id: Stand(reiter: gewaehlt, weg: weg, suchwort: suchwort, angemeldet: tasten)) {
-            guard gewaehlt != nil || !weg.isEmpty, !tasten else { return }
-            try? await Task.sleep(for: .seconds(120))
+        // Eine Weile ohne Bedienung: zurück zum Anfang.
+        .task(id: Stand(reiter: gewaehlt, weg: weg, suchwort: suchwort, angemeldet: tasten, art: String(bedient))) {
+            guard let minuten = Double(stoebern.rueckkehr.rawValue), minuten > 0,
+                  gewaehlt != startReiter || !weg.isEmpty, !tasten else { return }
+            try? await Task.sleep(for: .seconds(minuten * 60))
             if !Task.isCancelled && Spotify.aktuell.spielt { zurueck() }
+        }
+        .onAppear { gewaehlt = startReiter }
+        .onChange(of: stoebern.start) { gewaehlt = startReiter }
+        .onChange(of: gewaehlt) { _, neu in
+            if let neu { UserDefaults.standard.set(neu.rawValue, forKey: merkschluessel) }
         }
         .onDisappear { tastaturZeigen(false) }
     }
@@ -200,7 +218,7 @@ struct SpotifyKachel: View {
                     .background(Capsule().fill(.white.opacity(0.1)))
                     .contentShape(Capsule())
                     .modifier(PlayerGeste(tippen: {
-                        if a == .playpause && !sp.spielt && !Sperre.aktiv { zurueck() }
+                        if a == .playpause && !sp.spielt && !Sperre.aktiv { zurAnzeige() }
                         sp.ausfuehren(a)
                     }))
                     .accessibilityLabel(a.name)
@@ -232,24 +250,30 @@ struct SpotifyKachel: View {
                 }
                 if !web.meldung.isEmpty { Text(web.meldung).schrift(u, 1.4).foregroundStyle(Theme.orange).lineLimit(1) }
                 GeometryReader { g in
+                    let u = lu
+                    let spalten = max(2, Int(g.size.width / (17 * u)))
+                    let zelle = (g.size.width - CGFloat(spalten - 1) * u) / CGFloat(spalten)
+                    let posten = stoebern.darstellung == .raster ? raster(liste, spalten) : liste
                     // Große Ziele; nur bei wenigen Einträgen werden die Zeilen höher.
-                    let hoehe = max(7 * u, min(g.size.height / CGFloat(max(liste.count, 6)), 9 * u))
-                    if liste.isEmpty {
+                    let hoehe = max(7 * u, min(g.size.height / CGFloat(max(posten.count, 6)), 9 * u))
+                    if posten.isEmpty {
                         Text(leer).schrift(u, 1.6).foregroundStyle(Theme.gedimmt).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.vertical, 2 * u).contentShape(Rectangle())
                             .onTapGesture { if ladefehler != nil { versuch += 1 } }
                     } else {
-                        let schluessel = listenschluessel
-                        Merkliste(elemente: liste, abstand: 0.4 * u,
+                        let schluessel = listenschluessel + stoebern.darstellung.rawValue
+                        Merkliste(elemente: posten, abstand: 0.4 * u,
                                   versatz: Binding { lagen[schluessel] ?? 0 } set: { lagen[schluessel] = $0 }) { p in
                             switch p {
                             case .kopf: 2.8 * u
                             case .seite: 13 * u
                             case .gruppen, .mehr, .gesucht: 5.4 * u
+                            case .reihe: zelle + 5.4 * u
                             default: hoehe
                             }
                         } schiebt: {
                             tastaturZeigen(false)
+                            bedient += 1
                         } zeile: { p in
                             switch p {
                             case let .kopf(text):
@@ -263,6 +287,11 @@ struct SpotifyKachel: View {
                                            gewaehlt: gruppe) { gruppe = $0 }
                             case let .mehr(art): mehrZeile(art)
                             case let .gesucht(text): gesuchtZeile(text)
+                            case let .reihe(eintraege):
+                                HStack(alignment: .top, spacing: u) {
+                                    ForEach(eintraege) { e in kachelbild(e, zelle) }
+                                    Spacer(minLength: 0)
+                                }
                             }
                         }
                     }
@@ -293,7 +322,7 @@ struct SpotifyKachel: View {
             } else {
                 Image(systemName: "waveform").schrift(u, 2, .bold).foregroundStyle(anzeige ? Theme.cyan : Theme.gedimmt)
                     .frame(width: 5 * u, height: 4.4 * u).contentShape(Rectangle())
-                    .onTapGesture { zurueck() }
+                    .onTapGesture { zurAnzeige() }
                     .accessibilityLabel("Anzeige")
                 ForEach(reiter, id: \.self) { r in
                     Text(r.name).schrift(u, 1.5, .bold).lineLimit(1).minimumScaleFactor(0.5)
@@ -301,7 +330,7 @@ struct SpotifyKachel: View {
                         .frame(maxWidth: .infinity).frame(height: 4.4 * u).contentShape(Rectangle())
                         .onTapGesture {
                             // Noch einmal antippen führt zurück.
-                            if angetippt == r { return zurueck() }
+                            if angetippt == r { return zurAnzeige() }
                             (gewaehlt, weg) = (r, [])
                             tastaturZeigen(r == .suche)
                         }
@@ -315,6 +344,59 @@ struct SpotifyKachel: View {
                 .accessibilityLabel("Aktualisieren")
             }
         }
+    }
+
+    // MARK: Raster
+
+    /// Aufeinanderfolgende Alben, Künstler und Playlists zu Reihen; Titel bleiben Zeilen.
+    private func raster(_ liste: [Posten], _ spalten: Int) -> [Posten] {
+        var neu: [Posten] = [], reihe: [SpotifyWeb.Eintrag] = []
+        func abschliessen() {
+            if !reihe.isEmpty { neu.append(.reihe(reihe)) }
+            reihe = []
+        }
+        for p in liste {
+            if case let .eintrag(e) = p, e.art != "track", e.art != "episode" {
+                reihe.append(e)
+                if reihe.count == spalten { abschliessen() }
+            } else {
+                abschliessen()
+                neu.append(p)
+            }
+        }
+        abschliessen()
+        return neu
+    }
+
+    private func kachelbild(_ e: SpotifyWeb.Eintrag, _ kante: CGFloat) -> some View {
+        let u = lu
+        return VStack(spacing: 0.2 * u) {
+            titelbild(e, kante)
+                .contentShape(Rectangle())
+                .onTapGesture { oeffnen(e) }
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "play.fill").schrift(u, 2, .bold).foregroundStyle(.black)
+                        .frame(width: 5 * u, height: 5 * u)
+                        .background(Circle().fill(Color(hex: 0x1ED760))).contentShape(Circle())
+                        .padding(0.6 * u)
+                        .onTapGesture {
+                            suchwortMerken()
+                            spielen(e)
+                        }
+                        .accessibilityLabel("\(e.name) abspielen")
+                }
+            Text(e.name).schrift(u, 1.4, .bold).lineLimit(1)
+            Text([e.unter, e.art == "album" ? e.jahr : ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                .schrift(u, 1.2).foregroundStyle(Theme.gedimmt).lineLimit(1)
+        }
+        .frame(width: kante)
+    }
+
+    private func oeffnen(_ e: SpotifyWeb.Eintrag) {
+        tastaturZeigen(false)
+        suchwortMerken()
+        gruppe = "album"
+        weg.append(e)
     }
 
     // MARK: Seiten und Filter
@@ -412,7 +494,18 @@ struct SpotifyKachel: View {
         gesucht = ([wort] + gesucht.split(separator: "\n").map(String.init).filter { $0 != wort }).prefix(8).joined(separator: "\n")
     }
 
+    /// Fester Reiter oder der zuletzt benutzte; `nil`: bei Musik die Anzeige, sonst der erste.
+    private var startReiter: Reiter? {
+        let wunsch = stoebern.start == "zuletzt" ? UserDefaults.standard.string(forKey: merkschluessel) ?? "" : stoebern.start
+        return Reiter(rawValue: wunsch).flatMap { reiter.contains($0) ? $0 : nil }
+    }
+
     private func zurueck() {
+        tastaturZeigen(false)
+        (gewaehlt, weg) = (startReiter, [])
+    }
+
+    private func zurAnzeige() {
         tastaturZeigen(false)
         (gewaehlt, weg) = (nil, [])
     }
@@ -424,7 +517,8 @@ struct SpotifyKachel: View {
     }
 
     private func geraetZeile(_ g: SpotifyWeb.Geraet) -> some View {
-        HStack(spacing: 1.4 * u) {
+        let u = lu
+        return HStack(spacing: 1.4 * u) {
             Image(systemName: g.zeichen).schrift(u, 2.2).frame(width: 4 * u)
             Text(g.name).schrift(u, 1.9, .bold).lineLimit(1)
             Spacer(minLength: 0)
@@ -509,6 +603,7 @@ struct SpotifyKachel: View {
     // MARK: Liste
 
     private func zeile(_ e: SpotifyWeb.Eintrag, _ hoehe: CGFloat) -> some View {
+        let u = lu
         let einzeln = e.art == "track" || e.art == "episode"
         let kante = hoehe - 0.8 * u
         let inhalt = HStack(spacing: u) {
@@ -524,13 +619,12 @@ struct SpotifyKachel: View {
             }
             .contentShape(Rectangle())
             .onTapGesture {
-                tastaturZeigen(false)
-                suchwortMerken()
                 if einzeln {
+                    tastaturZeigen(false)
+                    suchwortMerken()
                     spielen(e)
                 } else {
-                    gruppe = "album"
-                    weg.append(e)
+                    oeffnen(e)
                 }
             }
             if einzeln {
@@ -559,7 +653,8 @@ struct SpotifyKachel: View {
 
     /// Titelbild, bei Künstlern rund; ohne Bild ein Zeichen für die Art.
     private func titelbild(_ e: SpotifyWeb.Eintrag, _ kante: CGFloat) -> some View {
-        Titelbild(adresse: e.bild) {
+        let u = lu
+        return Titelbild(adresse: e.bild) {
             Image(systemName: e.art == "artist" ? "person.fill" : e.art == "album" ? "square.stack" : e.art == "playlist" ? "music.note.list" : "music.note")
                 .schrift(u, 1.8).foregroundStyle(Theme.gedimmt)
                 .frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.06))
@@ -575,8 +670,8 @@ struct SpotifyKachel: View {
         web.gestartet(e)
         // Ein Titel aus einem geöffneten Album zählt für das Album.
         if e.art == "track", let offen = weg.last, offen.art == "album" { web.gestartet(offen) }
-        // Nach dem Start wieder zu den Pegeln.
-        if !Sperre.aktiv { zurueck() }
+        // Nach dem Start wieder zur laufenden Musik, wenn gewünscht.
+        if !Sperre.aktiv && stoebern.nachStart == .anzeige { zurAnzeige() }
     }
 
     private func laden() async {
@@ -622,16 +717,26 @@ struct SpotifyKachel: View {
             }
         } else {
             let verlauf = web.verlauf
+            let stoebern = stoebern
             // Zwei Abschnitte, damit man sieht, wo das zuletzt Gehörte endet.
-            func geteilt(_ gehoert: [SpotifyWeb.Eintrag], _ bibliothek: [SpotifyWeb.Eintrag]) -> [Posten] {
-                let alle = SpotifyWeb.zuerst(gehoert, bibliothek)
+            func geteilt(_ gehoert: [SpotifyWeb.Eintrag], _ bibliothek: () async -> [SpotifyWeb.Eintrag]) async -> [Posten] {
+                if stoebern.umfang == .gehoert { return posten(stoebern.ordnen(gehoert)) }
+                let gespeichert = await bibliothek()
+                if stoebern.umfang == .gespeichert {
+                    let liste = stoebern.sortierung == .gehoert ? SpotifyWeb.sortiert(gespeichert, nach: gehoert.map(\.uri)) : gespeichert
+                    return posten(stoebern.ordnen(liste))
+                }
+                let alle = SpotifyWeb.zuerst(gehoert, gespeichert)
+                guard stoebern.sortierung == .gehoert else { return posten(stoebern.ordnen(alle)) }
                 return posten(Array(alle.prefix(gehoert.count)), "Zuletzt gehört")
                     + posten(Array(alle.dropFirst(gehoert.count)), "Gespeichert")
             }
             switch jetzt {
-            case .playlists: neu = posten(SpotifyWeb.sortiert(geholt(await web.playlists(id)), nach: verlauf.playlists))
-            case .alben: neu = geteilt(verlauf.alben, geholt(await web.alben(id)))
-            case .kuenstler: neu = geteilt(verlauf.kuenstler, geholt(await web.kuenstler(id)))
+            case .playlists:
+                let listen = geholt(await web.playlists(id))
+                neu = posten(stoebern.sortierung == .gehoert ? SpotifyWeb.sortiert(listen, nach: verlauf.playlists) : stoebern.ordnen(listen))
+            case .alben: neu = await geteilt(verlauf.alben) { geholt(await web.alben(id)) }
+            case .kuenstler: neu = await geteilt(verlauf.kuenstler) { geholt(await web.kuenstler(id)) }
             case .geraete: neu = geholt(await web.geraete(id)).map(Posten.geraet)
             case .schlange: neu = posten(geholt(await web.warteschlange(id)), "Titel")
             case .suche:

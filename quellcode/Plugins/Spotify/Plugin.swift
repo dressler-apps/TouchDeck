@@ -153,27 +153,59 @@ private struct SpotifyKachelEinstellungen: View {
         Toggle(titel, isOn: Binding { daten.werte[schluessel] != "aus" } set: { daten.werte[schluessel] = $0 ? "an" : "aus" })
     }
 
+    private func speichern(_ reiter: [SpotifyKachel.Reiter]) {
+        daten.werte["reiter"] = SpotifyKachel.Reiter.wahl(reiter).joined(separator: "\n")
+    }
+
     var body: some View {
         let a = SpotifyAnsicht(daten)
         Section("Während Musik läuft") {
             wahl("Rechts", "rechts", a.rechts) { $0.name }
             wahl("Cover", "cover", a.cover) { $0.name }
             wahl("Pegelbalken", "balken", a.balken) { $0.name }
-            wahl("Schrift in der Liste", "schrift", a.schrift) { $0.name }
+            wahl("Schriftgröße der Listen", "schrift", a.schrift) { $0.name }
             schalter("Lautstärke", "lautstaerke")
             schalter("Wiedergabegerät", "geraet")
         }
-        Section("Bibliothek zeigt") {
-            ForEach(SpotifyKachel.Reiter.allCases, id: \.self) { r in
-                Toggle(r.name, isOn: Binding {
-                    SpotifyKachel.Reiter.gezeigt(SpotifyWerte.reiter(daten)).contains(r)
-                } set: { an in
-                    let jetzt = SpotifyKachel.Reiter.gezeigt(SpotifyWerte.reiter(daten))
-                    let neu = SpotifyKachel.Reiter.wahl(SpotifyKachel.Reiter.allCases.filter { $0 == r ? an : jetzt.contains($0) })
-                    daten.werte["reiter"] = neu.joined(separator: "\n")
-                })
+        let s = SpotifyStoebern(daten)
+        let an = SpotifyKachel.Reiter.gezeigt(SpotifyWerte.reiter(daten))
+        Section("Bibliothek zeigt (in dieser Reihenfolge)") {
+            ForEach(an + SpotifyKachel.Reiter.allCases.filter { !an.contains($0) }, id: \.self) { r in
+                HStack {
+                    Toggle(r.name, isOn: Binding { an.contains(r) } set: { neu in
+                        speichern(neu ? an + [r] : an.filter { $0 != r })
+                    })
+                    Spacer()
+                    if let i = an.firstIndex(of: r) {
+                        Button("Nach oben", systemImage: "chevron.up") {
+                            var l = an
+                            l.swapAt(i, i - 1)
+                            speichern(l)
+                        }
+                        .disabled(i == 0)
+                        Button("Nach unten", systemImage: "chevron.down") {
+                            var l = an
+                            l.swapAt(i, i + 1)
+                            speichern(l)
+                        }
+                        .disabled(i == an.count - 1)
+                    }
+                }
+                .labelStyle(.iconOnly)
             }
             Text("Alles aus: nur der Player, ohne Anmeldung.").font(.caption).foregroundStyle(.secondary)
+        }
+        Section("Stöbern") {
+            Picker("Beim Öffnen", selection: Binding { s.start } set: { daten.werte["start"] = $0 }) {
+                Text("laufende Musik, sonst erster Bereich").tag("auto")
+                Text("zuletzt benutzter Bereich").tag("zuletzt")
+                ForEach(an, id: \.self) { Text($0.name).tag($0.rawValue) }
+            }
+            wahl("Sortierung", "sortierung", s.sortierung) { $0.name }
+            wahl("Alben und Künstler", "umfang", s.umfang) { $0.name }
+            wahl("Darstellung", "darstellung", s.darstellung) { $0.name }
+            wahl("Nach dem Abspielen", "nachstart", s.nachStart) { $0.name }
+            wahl("Ohne Bedienung zurück", "rueckkehr", s.rueckkehr) { $0.name }
         }
         Section("Verhalten") {
             Text("Player: Antippen wie die Spotify-Tasten. Die Lautstärke stellst Du mit dem Balken darunter, auch auf einer Alexa (mit Anmeldung). Liste: Antippen öffnet oder spielt, ▶ spielt die ganze Liste, halten reiht einen Titel ein.")

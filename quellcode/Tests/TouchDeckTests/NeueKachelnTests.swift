@@ -388,3 +388,15 @@ import Testing
     #expect(liste.first?.aktiv == true)
     #expect(SpotifyWeb.Geraet.lesen(nil).isEmpty)
 }
+
+@Test func spotifyReiterUndSortierung() {
+    #expect(SpotifyKachel.Reiter.gezeigt(["suche", "alben", "suche"]) == [.suche, .alben])
+    #expect(SpotifyKachel.Reiter.gezeigt(nil).first == .alben)
+    let liste = [("b", "Zorro"), ("a10", "Abba"), ("a2", "Abba")].map { SpotifyWeb.Eintrag(uri: $0.0, name: $0.0, unter: $0.1) }
+    func namen(_ sortierung: String) -> [String] {
+        SpotifyStoebern(KachelDaten(werte: ["sortierung": sortierung])).ordnen(liste).map(\.name)
+    }
+    #expect(namen("name") == ["a2", "a10", "b"])
+    #expect(namen("interpret") == ["a2", "a10", "b"])
+    #expect(namen("gehoert") == ["b", "a10", "a2"])
+}

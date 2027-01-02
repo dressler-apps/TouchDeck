@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.21 – 02.01.2027
+### Neu
+- Spotify: je Kachel Reihenfolge der Bereiche, Start, Sortierung, Umfang, Liste oder Raster, Schriftgröße und Rückkehr einstellbar
+
 ## 4.20 – 02.01.2027
 ### Neu
 - Spotify: Seiten für Künstler, Alben und Playlists mit großem Cover; beim Künstler Alben, Singles und Compilations, neueste zuerst
