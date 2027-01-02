@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.23 – 02.01.2027
+### Neu
+- Einzelne Plugins lassen sich erneuern, ohne die ganze App: TouchDeck fragt, lädt nur das Plugin und startet neu
+
 ## 4.22 – 02.01.2027
 ### Neu
 - Spotify: eigene Warteschlange für Titel und ganze Alben, mit Umsortieren, Entfernen und Leeren. Dafür einmal neu anmelden (App → Plugins → Spotify)

@@ -198,6 +198,6 @@ Zeigt die Auslastung eines Claude-Abos. Dazu liest TouchDeck, nur wenn die Kache
 Je nach Funktion fragt macOS nach: Bedienungshilfen (Tastenkürzel, Text, Medientasten, Touch), Eingabeüberwachung (Touch), Automation (Spotify), Kalender (nur lesend) und lokales Netzwerk.
 
 ## Updates und Support {#updates}
-TouchDeck sucht beim Start und alle sechs Stunden nach Updates. Lehnst Du eine Version ab, wird sie nicht erneut angeboten; installieren kannst Du sie über **Menü → Nach Updates suchen**.
+TouchDeck sucht beim Start und alle sechs Stunden nach Updates. Wurde nur ein Plugin geändert, erneuert TouchDeck nur dieses; es gilt nach einem Neustart. Lehnst Du eine Version ab, wird sie nicht erneut angeboten; installieren kannst Du sie über **Menü → Nach Updates suchen**.
 
 Fragen, Fehler und Wünsche: die Knöpfe unten in diesem Fenster.
