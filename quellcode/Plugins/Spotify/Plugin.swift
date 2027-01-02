@@ -141,7 +141,28 @@ final class SpotifyErweiterung: TouchDeckPlugin {
 private struct SpotifyKachelEinstellungen: View {
     @Binding var daten: KachelDaten
 
+    private func wahl<W: RawRepresentable & CaseIterable & Hashable>(_ titel: String, _ schluessel: String, _ jetzt: W,
+                                                                    _ name: @escaping (W) -> String) -> some View
+    where W.RawValue == String, W.AllCases: RandomAccessCollection {
+        Picker(titel, selection: Binding { jetzt } set: { daten.werte[schluessel] = $0.rawValue }) {
+            ForEach(W.allCases, id: \.self) { Text(name($0)).tag($0) }
+        }
+    }
+
+    private func schalter(_ titel: String, _ schluessel: String) -> some View {
+        Toggle(titel, isOn: Binding { daten.werte[schluessel] != "aus" } set: { daten.werte[schluessel] = $0 ? "an" : "aus" })
+    }
+
     var body: some View {
+        let a = SpotifyAnsicht(daten)
+        Section("Während Musik läuft") {
+            wahl("Rechts", "rechts", a.rechts) { $0.name }
+            wahl("Cover", "cover", a.cover) { $0.name }
+            wahl("Pegelbalken", "balken", a.balken) { $0.name }
+            wahl("Schrift in der Liste", "schrift", a.schrift) { $0.name }
+            schalter("Lautstärke", "lautstaerke")
+            schalter("Wiedergabegerät", "geraet")
+        }
         Section("Bibliothek zeigt") {
             ForEach(SpotifyKachel.Reiter.allCases, id: \.self) { r in
                 Toggle(r.name, isOn: Binding {
@@ -155,7 +176,7 @@ private struct SpotifyKachelEinstellungen: View {
             Text("Alles aus: nur der Player, ohne Anmeldung.").font(.caption).foregroundStyle(.secondary)
         }
         Section("Verhalten") {
-            Text("Player: Antippen wie die Spotify-Tasten. Die Lautstärke stellst Du mit dem Balken darunter, auch auf einer Alexa (mit Anmeldung). Liste: Antippen öffnet oder spielt, halten spielt die Liste sofort oder reiht den Titel ein.")
+            Text("Player: Antippen wie die Spotify-Tasten. Die Lautstärke stellst Du mit dem Balken darunter, auch auf einer Alexa (mit Anmeldung). Liste: Antippen öffnet oder spielt, ▶ spielt die ganze Liste, halten reiht einen Titel ein.")
                 .foregroundStyle(.secondary)
         }
     }

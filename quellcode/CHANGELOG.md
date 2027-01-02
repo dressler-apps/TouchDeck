@@ -1,5 +1,16 @@
 # Release Log
 
+## 4.18 – 02.01.2027
+### Neu
+- Spotify: Neue Ansicht mit großem Cover und den Titeln des Albums oder den nächsten Titeln; je Kachel einstellbar
+### Behoben
+- Spotify: „Zuletzt gehört“ zeigt wirklich zuerst das Neueste und keine Alben mehr, aus denen nur ein einzelner Titel lief
+- Spotify: Ein etwas längerer Tipp auf Künstler, Album oder Playlist öffnet jetzt, statt sofort zu spielen
+- Spotify: Kommt eine Liste nicht an, steht dort der Grund, und Antippen versucht es erneut
+### Besser
+- Deutlich weniger Arbeitsspeicher: Die Verlaufskurven der Messwert- und Home-Assistant-Kacheln werden sparsamer gezeichnet
+- Spotify fragt viel seltener beim Dienst nach; Künstler stehen in der Suche oben
+
 ## 4.17 – 02.01.2027
 ### Neu
 - Spotify: Unter „Geräte“ in der Kachel wählst du, wo die Musik spielt (Mac, Lautsprecher, Alexa, Handy)

@@ -16,6 +16,10 @@ final class SpotifyWeb {
         var unter = ""
         /// Adresse eines kleinen Titelbilds.
         var bild: String?
+        /// Wann zuletzt gehört (Sekunden seit 1970); nur im Verlauf.
+        var zeit: Double?
+        /// Länge eines Titels in Sekunden.
+        var dauer: Double?
         var id: String { uri }
         var art: String { uri.split(separator: ":").dropFirst().first.map(String.init) ?? "" }
         var kennung: String { uri.split(separator: ":").last.map(String.init) ?? "" }
@@ -60,6 +64,12 @@ final class SpotifyWeb {
     private(set) var meldung = ""
     @ObservationIgnored private var zugriff: (token: String, bis: Date)?
     @ObservationIgnored private var horcher: NWListener?
+    /// Läuft gerade eine Erneuerung, warten alle auf dieselbe: Ein zweites Einlösen desselben Tokens meldet ab.
+    @ObservationIgnored private var erneuerung: Task<Void, Never>?
+    /// Spotify hat gebremst; bis dahin wird nicht gefragt.
+    @ObservationIgnored private var gesperrtBis = Date.distantPast
+    /// Je Album die zuletzt gehörten Titel, während TouchDeck läuft.
+    @ObservationIgnored private var gehoerteTitel: [String: Set<String>] = [:]
 
     // MARK: Anmeldung
 
@@ -161,9 +171,19 @@ final class SpotifyWeb {
 
     private func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], koerper: [String: Any]? = nil,
                           clientID: String) async -> Any? {
+        guard Date() >= gesperrtBis else {
+            meldung = "Spotify bremst bis " + gesperrtBis.formatted(date: .omitted, time: .shortened) + " Uhr"
+            return nil
+        }
         if (zugriff?.bis ?? .distantPast) < Date() {
-            guard let dauer = Geheimdatei.lesen(Self.datei) else { angemeldet = false; return nil }
-            await token(["grant_type": "refresh_token", "refresh_token": dauer, "client_id": clientID])
+            if erneuerung == nil {
+                guard let dauer = Geheimdatei.lesen(Self.datei) else { angemeldet = false; return nil }
+                erneuerung = Task {
+                    await token(["grant_type": "refresh_token", "refresh_token": dauer, "client_id": clientID])
+                    erneuerung = nil
+                }
+            }
+            await erneuerung?.value
         }
         guard let zugriff else { return nil }
         var teile = URLComponents(string: Self.basis + pfad)!
@@ -186,6 +206,10 @@ final class SpotifyWeb {
             default: "Spotify meldet Fehler \(status)"
             }
             if status == 401 { self.zugriff = nil }
+            if status == 429 {
+                let warten = (antwort as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 30
+                gesperrtBis = Date() + max(warten, 5)
+            }
             return nil
         }
         meldung = ""
@@ -202,7 +226,7 @@ final class SpotifyWeb {
         let bilder = (w["images"] ?? (w["album"] as? [String: Any])?["images"]) as? [[String: Any]] ?? []
         let bild = bilder.last { (($0["width"] as? NSNumber)?.intValue ?? 0) >= 100 } ?? bilder.first
         return Eintrag(uri: uri, name: name, unter: namen ?? (w["owner"] as? [String: Any])?["display_name"] as? String ?? "",
-                       bild: bild?["url"] as? String)
+                       bild: bild?["url"] as? String, dauer: (w["duration_ms"] as? NSNumber).map { $0.doubleValue / 1000 })
     }
 
     nonisolated static func eintraege(_ liste: Any?) -> [Eintrag] {
@@ -251,41 +275,85 @@ final class SpotifyWeb {
         var alben: [Eintrag] = []
         var kuenstler: [Eintrag] = []
         var playlists: [String] = []
+        var playlistZeiten: [String: Double]?
 
-        /// Antwort von `me/player/recently-played`, das Neueste zuerst.
+        /// Ab so vielen verschiedenen Titeln gilt ein Album als gehört, auch ohne als Album gestartet zu sein.
+        static let titelJeAlbum = 3
+
+        /// Antwort von `me/player/recently-played`. Ein Album zählt, wenn es selbst lief oder mehrere Titel daraus.
         static func lesen(_ antwort: Any?) -> Verlauf {
-            var v = Verlauf()
-            for e in (antwort as? [String: Any])?["items"] as? [[String: Any]] ?? [] {
+            let posten = (antwort as? [String: Any])?["items"] as? [[String: Any]] ?? []
+            var v = Verlauf(), alben: [Eintrag] = [], titelJe: [String: Set<String>] = [:], gestartet = Set<String>()
+            for e in posten {
                 let titel = e["track"] as? [String: Any]
-                if let album = titel?["album"].flatMap(SpotifyWeb.eintrag) { v.alben.append(album) }
-                v.kuenstler += SpotifyWeb.eintraege(titel?["artists"])
-                if let c = e["context"] as? [String: Any], c["type"] as? String == "playlist", let uri = c["uri"] as? String {
+                let zeit = (e["played_at"] as? String).flatMap(zeitpunkt)
+                let kontext = (e["context"] as? [String: Any])
+                let uri = kontext?["uri"] as? String
+                if var album = titel?["album"].flatMap(SpotifyWeb.eintrag) {
+                    album.zeit = zeit
+                    alben.append(album)
+                    titelJe[album.uri, default: []].insert(titel?["uri"] as? String ?? titel?["name"] as? String ?? "")
+                    if uri == album.uri { gestartet.insert(album.uri) }
+                }
+                v.kuenstler += SpotifyWeb.eintraege(titel?["artists"]).map { k in
+                    var k = k
+                    k.zeit = zeit
+                    return k
+                }
+                if kontext?["type"] as? String == "playlist", let uri {
                     v.playlists.append(uri)
+                    if let zeit { v.playlistZeiten = (v.playlistZeiten ?? [:]).merging([uri: zeit], uniquingKeysWith: max) }
                 }
             }
+            v.alben = alben.filter { gestartet.contains($0.uri) || (titelJe[$0.uri]?.count ?? 0) >= titelJeAlbum }
             return Verlauf().dazu(v)
         }
 
-        /// `neu` kommt nach vorn, ohne Doppelte, höchstens 40 je Liste.
+        private static func zeitpunkt(_ text: String) -> Double? {
+            let mitBruchteil = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+            return ((try? mitBruchteil.parse(text)) ?? (try? Date.ISO8601FormatStyle().parse(text)))?.timeIntervalSince1970
+        }
+
+        /// Beides zusammen, je Eintrag mit der neuesten Zeit, das zuletzt Gehörte vorn, höchstens 40 je Liste.
         func dazu(_ neu: Verlauf) -> Verlauf {
-            func einmal<T>(_ liste: [T], _ schluessel: (T) -> String) -> [T] {
-                var gesehen = Set<String>()
-                return Array(liste.filter { gesehen.insert(schluessel($0)).inserted }.prefix(40))
+            func ordnen<T>(_ liste: [T], _ schluessel: (T) -> String, _ zeit: (T) -> Double) -> [T] {
+                var beste: [String: (T, Double, Int)] = [:]
+                for (platz, e) in liste.enumerated() {
+                    let k = schluessel(e)
+                    if let alt = beste[k] {
+                        if zeit(e) > alt.1 { beste[k] = (e, zeit(e), alt.2) }
+                    } else {
+                        beste[k] = (e, zeit(e), platz)
+                    }
+                }
+                return beste.values.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }.prefix(40).map(\.0)
             }
-            return Verlauf(alben: einmal(neu.alben + alben) { $0.uri }, kuenstler: einmal(neu.kuenstler + kuenstler) { $0.uri },
-                           playlists: einmal(neu.playlists + playlists) { $0 })
+            let zeiten = (playlistZeiten ?? [:]).merging(neu.playlistZeiten ?? [:], uniquingKeysWith: max)
+            let listen = ordnen(neu.playlists + playlists, { $0 }, { zeiten[$0] ?? 0 })
+            return Verlauf(alben: ordnen(neu.alben + alben, \.uri, { $0.zeit ?? 0 }),
+                           kuenstler: ordnen(neu.kuenstler + kuenstler, \.uri, { $0.zeit ?? 0 }),
+                           playlists: listen, playlistZeiten: zeiten.filter { listen.contains($0.key) })
+        }
+
+        /// Alben ohne Zeit stammen aus der Zeit, als jeder einzelne Titel sein Album mitbrachte.
+        var bereinigt: Verlauf {
+            var v = self
+            v.alben.removeAll { $0.zeit == nil }
+            return v
         }
     }
 
     private static let verlaufSchluessel = "spotifyVerlauf"
 
     private(set) var verlauf = UserDefaults.standard.data(forKey: SpotifyWeb.verlaufSchluessel)
-        .flatMap { try? JSONDecoder().decode(Verlauf.self, from: $0) } ?? Verlauf()
+        .flatMap { try? JSONDecoder().decode(Verlauf.self, from: $0) }?.bereinigt ?? Verlauf()
     /// Ohne das Recht dafür bleibt die Anmeldung gültig, nur „Zuletzt“ fehlt.
     private(set) var verlaufGesperrt = false
 
     func merken(_ neu: Verlauf) {
-        verlauf = verlauf.dazu(neu)
+        let zusammen = verlauf.dazu(neu)
+        guard zusammen != verlauf else { return }
+        verlauf = zusammen
         UserDefaults.standard.set(try? JSONEncoder().encode(verlauf), forKey: Self.verlaufSchluessel)
     }
 
@@ -294,6 +362,29 @@ final class SpotifyWeb {
         verlaufGesperrt = antwort == nil && meldung.hasPrefix("Spotify erlaubt das nicht")
         if verlaufGesperrt { meldung = "" }
         if let antwort { merken(Verlauf.lesen(antwort)) }
+    }
+
+    /// Eben selbst gestartet.
+    func gestartet(_ e: Eintrag) {
+        var e = e
+        e.zeit = Date().timeIntervalSince1970
+        switch e.art {
+        case "album": merken(Verlauf(alben: [e]))
+        case "artist": merken(Verlauf(kuenstler: [e]))
+        case "playlist": merken(Verlauf(playlists: [e.uri], playlistZeiten: [e.uri: e.zeit ?? 0]))
+        default: break
+        }
+    }
+
+    /// Die laufende Wiedergabe mitschreiben, auch die auf anderen Geräten.
+    func gehoert(_ lauf: Wiedergabe) {
+        guard lauf.spielt, var album = lauf.albumEintrag else { return }
+        var titel = gehoerteTitel[album.uri] ?? []
+        guard titel.insert(lauf.titel).inserted else { return }
+        gehoerteTitel[album.uri] = titel
+        guard lauf.kontext == album.uri || titel.count >= Verlauf.titelJeAlbum else { return }
+        album.zeit = Date().timeIntervalSince1970
+        merken(Verlauf(alben: [album]))
     }
 
     /// Zuletzt Gehörtes zuerst, auch nicht Gespeichertes; danach alles Übrige aus der Bibliothek.
