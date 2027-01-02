@@ -138,9 +138,8 @@ private struct LaeuftAnsicht: View {
         if Mithoeren.aktuell.an && !Mithoeren.aktuell.verweigert && lauf.spielt {
             MithoerBalken()
         } else {
-            TimelineView(.animation(minimumInterval: 1 / 20, paused: !lauf.spielt)) { t in
-                Pegelbalken(werte: Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(t.date)))
-            }
+            // Angehalten bleibt die Stelle stehen, dann ändert sich auch nichts am Bild.
+            Pegelbalken { Wiedergabe.nachempfunden(titel: lauf.titel, stelle: lauf.position(Date())) }
         }
     }
 

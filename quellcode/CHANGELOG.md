@@ -1,5 +1,9 @@
 # Release Log
 
+## 4.16 – 02.01.2027
+### Besser
+- Deutlich weniger Prozessorlast: Die Timer-Kachel zeichnet nur noch, wenn sich die Anzeige ändert, und die Spotify-Balken bewegen sich, ohne das ganze Fenster neu anzuordnen
+
 ## 4.15 – 02.01.2027
 ### Besser
 - „Mac“ und „Uhr und Timer“ stehen in der Plugin-Liste als je ein Plugin mit einem Schalter

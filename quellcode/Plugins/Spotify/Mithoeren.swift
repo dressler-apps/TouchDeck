@@ -135,11 +135,8 @@ extension Mithoeren {
 /// Echte Balken aus dem Raum.
 struct MithoerBalken: View {
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
-            // Vom Raum kommt ein gleichmäßiger Grundpegel; quadriert heben sich die Schläge ab.
-            let werte = Mithoeren.aktuell.werte.map { min($0 * $0 * 1.3, 1) }
-            Pegelbalken(werte: werte)
-        }
+        // Vom Raum kommt ein gleichmäßiger Grundpegel; quadriert heben sich die Schläge ab.
+        Pegelbalken { Mithoeren.aktuell.werte.map { min($0 * $0 * 1.3, 1) } }
         .onAppear { Mithoeren.aktuell.beginnen() }
         .onDisappear { Mithoeren.aktuell.beenden() }
     }
