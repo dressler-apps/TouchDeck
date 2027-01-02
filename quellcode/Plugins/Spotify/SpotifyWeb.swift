@@ -62,11 +62,14 @@ final class SpotifyWeb {
     static let port: UInt16 = 43821
     static let rueckweg = "http://127.0.0.1:43821/callback"
     static let rechte = "playlist-read-private playlist-read-collaborative user-library-read user-follow-read "
-        + "user-read-playback-state user-read-currently-playing user-modify-playback-state user-read-recently-played"
+        + "user-read-playback-state user-read-currently-playing user-modify-playback-state user-read-recently-played "
+        + "playlist-modify-private"
     static let datei = URL.applicationSupportDirectory.appending(path: "TouchDeck/spotify-token")
 
     private(set) var angemeldet = Geheimdatei.lesen(SpotifyWeb.datei) != nil
-    private(set) var meldung = ""
+    var meldung = ""
+    /// Titel der eigenen Warteschlange (`Warteschlange.swift`).
+    var eigene: [Eintrag] = []
     @ObservationIgnored private var zugriff: (token: String, bis: Date)?
     @ObservationIgnored private var horcher: NWListener?
     /// Läuft gerade eine Erneuerung, warten alle auf dieselbe: Ein zweites Einlösen desselben Tokens meldet ab.
@@ -179,7 +182,7 @@ final class SpotifyWeb {
 
     private static let basis = "https://api.spotify.com/v1/"
 
-    private func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], koerper: [String: Any]? = nil,
+    func anfragen(_ methode: String, _ pfad: String, _ parameter: [String: String], koerper: [String: Any]? = nil,
                           merken: TimeInterval = 0, clientID: String) async -> Any? {
         let schluessel = pfad + "?" + parameter.sorted { $0.key < $1.key }.map { $0.key + "=" + $0.value }.joined(separator: "&")
         if merken > 0, let alt = aufgehoben[schluessel], alt.bis > Date() { return alt.antwort }
@@ -250,7 +253,7 @@ final class SpotifyWeb {
     }
 
     /// Lange Listen kommen seitenweise; nach vier Seiten ist Schluss.
-    private func seite(_ pfad: String, _ parameter: [String: String], _ clientID: String, merken: TimeInterval = 0) async -> [Eintrag]? {
+    func seite(_ pfad: String, _ parameter: [String: String], _ clientID: String, merken: TimeInterval = 0) async -> [Eintrag]? {
         var (pfad, parameter) = (pfad, parameter)
         var alle: [Eintrag] = []
         for nummer in 0..<4 {

@@ -12,6 +12,8 @@ Beim ersten Start öffnet sich die Einrichtung. Alles, was dort steht, findest D
 - **Wetter:** Ort und Anzahl der Vorhersagetage. Zunächst ist die Stadt Deiner Zeitzone eingetragen.
 - **Beim Anmelden starten** und **Immer im Vordergrund** findest Du unter „Allgemein“.
 - **Plugins:** Unter **Einstellungen → Plugins** schaltest Du jedes Plugin ein oder aus; aufgeklappt richtest Du es ein; eigene lassen sich dort hinzufügen und entfernen. Alle liegen im Ordner `~/Library/Application Support/TouchDeck/Plugins` („Mitgeliefert“ und „Eigene“). Jedes Plugin hat eine Version; eine erlaubte eigene mit höherer Version ersetzt die mitgelieferte (wirkt nach einem Neustart). Ein Plugin läuft mit allen Rechten von TouchDeck, deshalb nur Vertrautes laden. Vorlage für eigene: Ordner `Beispiele/Hallo` im Quellcode.
+
+**Ersatz bei Ausfall:** Bei Kacheln, die ohne Verbindung nichts tun können (Mischpult, Home Assistant, Synology, FRITZ!Box, Spotify, Claude, Abfahrten, Wetter), wählst Du beim Bearbeiten: stehen lassen, Platz freigeben oder ein anderes Modul an ihrer Stelle. Gewechselt wird erst, wenn der Ausfall eine Weile anhält (meist ein bis zwei Minuten, bei Mischpult und Home Assistant nach wenigen Sekunden); ist die Verbindung wieder da, kommt die ursprüngliche Kachel zurück.
 - **An den Bildschirmrand heften** (Menü oder Einstellungen → Allgemein): Das Deck verschwindet am linken, rechten, oberen oder unteren Rand, nur eine kleine Lasche bleibt. Mit der Maus darauf (oder per Tipp) fährt es herein und verschwindet wieder, sobald die Maus es verlässt. Beim Bearbeiten bleibt es offen. Bei verdeckter Menüleiste ruht die Funktion.
 - **Mac-Menüleiste verdecken** (Menü oder Einstellungen → Allgemein): Das Fenster füllt den Bildschirm samt Menüleiste, sieht sonst aus wie immer. Auch Einblendungen von Menüleisten-Verwaltern wie Barbee liegen dann dahinter.
 
@@ -100,7 +102,11 @@ Läuft Musik **auf diesem Mac**, zeigt die Kachel rechts ein **Spektrum**, darü
 
 Unter **Geräte** (oder mit einem Tipp auf „Spielt auf …“) legst Du fest, wo die Musik spielt: dieser Mac, Lautsprecher, Alexa oder Handy, wie unter „Connect“ in Spotify. Es erscheint, was Spotify gerade meldet. Fehlt ein Lautsprecher, benutze ihn einmal kurz und öffne den Bereich erneut.
 
-**Alben**, **Künstler** und **Playlists** zeigen das zuletzt Gehörte zuerst, darunter das Gespeicherte. Die Liste schiebst Du mit dem Finger, **Zurück** bringt Dich an dieselbe Stelle. Antippen öffnet die Seite eines Künstlers, Albums oder einer Playlist, **▶** spielt alles davon. Auf der Künstlerseite wechselst Du zwischen Alben, Singles und Compilations, von einem Album kommst Du mit **Künstler ›** dorthin. Bei einem Titel spielt Antippen, **+** reiht ihn ein. Als gehört gilt ein Album, wenn es als Album lief oder mindestens drei Titel daraus. Listen werden kurz aufgehoben; **↻** lädt sie neu.
+**Alben**, **Künstler** und **Playlists** zeigen das zuletzt Gehörte zuerst, darunter das Gespeicherte. Die Liste schiebst Du mit dem Finger, **Zurück** bringt Dich an dieselbe Stelle. Antippen öffnet die Seite eines Künstlers, Albums oder einer Playlist, **▶** spielt alles davon. Auf der Künstlerseite wechselst Du zwischen Alben, Singles und Compilations, von einem Album kommst Du mit **Künstler ›** dorthin. Bei einem Titel spielt Antippen. Als gehört gilt ein Album, wenn es als Album lief oder mindestens drei Titel daraus. Listen werden kurz aufgehoben; **↻** lädt sie neu.
+
+Je Kachel stellst Du beim Bearbeiten ein, welche Bereiche in welcher Reihenfolge erscheinen, womit die Kachel öffnet, wie sortiert wird (zuletzt gehört, wie in Spotify, Name, Interpret), ob Liste oder Raster mit großen Covern, wie groß die Schrift ist, was nach dem Abspielen passiert und wann es ohne Bedienung zurückgeht.
+
+**Warteschlange:** Mit **+** an einem Titel oder Album stellst Du Dir zusammen, was laufen soll. Im Bereich **Warteschlange** startest Du sie, sortierst mit den Pfeilen, entfernst mit **✕** oder leerst alles. Sie ist eine private Playlist „TouchDeck Warteschlange“ in Deinem Spotify-Konto, spielt deshalb auf jedem Gerät weiter, auch ohne TouchDeck, und steht auch auf dem Handy. Gespieltes bleibt stehen; in den Kacheleinstellungen lässt es sich automatisch entfernen (solange die Kachel die laufende Musik zeigt). Wer TouchDeck schon vorher angemeldet hatte, meldet sich dafür einmal neu an. Langes Drücken auf einen Titel hängt ihn weiterhin an Spotifys eigene Warteschlange.
 
 Die **Suche** filtert nach Künstlern, Alben, Titeln oder Playlists, lädt auf Wunsch mehr Treffer und merkt sich die letzten Suchwörter. Sie hat eine eigene Bildschirmtastatur; auch die normale Tastatur geht.
 
@@ -194,6 +200,6 @@ Zeigt die Auslastung eines Claude-Abos. Dazu liest TouchDeck, nur wenn die Kache
 Je nach Funktion fragt macOS nach: Bedienungshilfen (Tastenkürzel, Text, Medientasten, Touch), Eingabeüberwachung (Touch), Automation (Spotify), Kalender (nur lesend) und lokales Netzwerk.
 
 ## Updates und Support {#updates}
-TouchDeck sucht beim Start und alle sechs Stunden nach Updates. Lehnst Du eine Version ab, wird sie nicht erneut angeboten; installieren kannst Du sie über **Menü → Nach Updates suchen**.
+TouchDeck sucht beim Start und alle sechs Stunden nach Updates. Wurde nur ein Plugin geändert, erneuert TouchDeck nur dieses; es gilt nach einem Neustart. Lehnst Du eine Version ab, wird sie nicht erneut angeboten; installieren kannst Du sie über **Menü → Nach Updates suchen**.
 
 Fragen, Fehler und Wünsche: die Knöpfe unten in diesem Fenster.

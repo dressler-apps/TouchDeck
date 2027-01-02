@@ -6,8 +6,10 @@ final class TimerErweiterung: TouchDeckPlugin {
     override var name: String { "Timer und Countdown" }
     override var grundstock: Bool { true }
     override var kacheln: [KachelArt] {
-        [KachelArt(typ: "timer", name: "Timer und Stoppuhr", breite: 6, hoehe: 7, gruppe: .alltag),
-         KachelArt(typ: "countdown", name: "Countdown", breite: 5, hoehe: 6, gruppe: .alltag, farbe: "cyan")]
+        [KachelArt(typ: "timer", name: "Timer und Stoppuhr", breite: 6, hoehe: 7, gruppe: .alltag)
+            .mit(.nie("wird zum Starten gebraucht")),
+         KachelArt(typ: "countdown", name: "Countdown", breite: 5, hoehe: 6, gruppe: .alltag, farbe: "cyan")
+            .mit(.nie("wird zum Starten gebraucht"))]
     }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {

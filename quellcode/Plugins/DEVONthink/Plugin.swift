@@ -4,7 +4,8 @@ import TouchDeckKit
 final class DevonthinkErweiterung: TouchDeckPlugin {
     override var kennung: String { "devonthink" }
     override var name: String { "DEVONthink (Backup mit DTBackup)" }
-    override var kacheln: [KachelArt] { [KachelArt(typ: "sicherungsstatus", name: "DEVONthink-Backup", breite: 5, hoehe: 7)] }
+    override var kacheln: [KachelArt] { [KachelArt(typ: "sicherungsstatus", name: "DEVONthink-Backup", breite: 5, hoehe: 7)
+            .mit(.nie("zeigt den letzten Stand auf diesem Mac"))] }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
         AnyView(SicherungsstatusKachel(daten: daten, kanal: SicherungsDienst.fuer(daten.datei).kanal))
@@ -18,7 +19,7 @@ final class DevonthinkErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_DevonthinkPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_DevonthinkPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

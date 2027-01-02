@@ -388,3 +388,24 @@ import Testing
     #expect(liste.first?.aktiv == true)
     #expect(SpotifyWeb.Geraet.lesen(nil).isEmpty)
 }
+
+@Test func spotifyReiterUndSortierung() {
+    #expect(SpotifyKachel.Reiter.gezeigt(["suche", "alben", "suche"]) == [.suche, .alben])
+    #expect(SpotifyKachel.Reiter.gezeigt(nil).first == .alben)
+    let liste = [("b", "Zorro"), ("a10", "Abba"), ("a2", "Abba")].map { SpotifyWeb.Eintrag(uri: $0.0, name: $0.0, unter: $0.1) }
+    func namen(_ sortierung: String) -> [String] {
+        SpotifyStoebern(KachelDaten(werte: ["sortierung": sortierung])).ordnen(liste).map(\.name)
+    }
+    #expect(namen("name") == ["a2", "a10", "b"])
+    #expect(namen("interpret") == ["a2", "a10", "b"])
+    #expect(namen("gehoert") == ["b", "a10", "a2"])
+}
+
+@Test func spotifyWarteschlangeVerschieben() {
+    let liste = ["a", "b", "c"].map { SpotifyWeb.Eintrag(uri: $0, name: $0) }
+    let runter = SpotifyWeb.verschoben(liste, "a", um: 1)
+    #expect(runter?.0.map(\.uri) == ["b", "a", "c"] && runter?.1 == 0 && runter?.2 == 2)
+    let rauf = SpotifyWeb.verschoben(liste, "c", um: -1)
+    #expect(rauf?.0.map(\.uri) == ["a", "c", "b"] && rauf?.1 == 2 && rauf?.2 == 1)
+    #expect(SpotifyWeb.verschoben(liste, "a", um: -1) == nil && SpotifyWeb.verschoben(liste, "c", um: 1) == nil)
+}

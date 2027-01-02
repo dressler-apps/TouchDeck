@@ -2,7 +2,7 @@ import SwiftUI
 import TouchDeckKit
 
 @_cdecl("touchDeckSchnittstelle_SQPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 7 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_SQPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {
@@ -44,6 +44,7 @@ final class SQErweiterung: TouchDeckPlugin {
                               farbe: farbe ? "wie am Pult" : nil, werte: regler.map { ["sq": SQText.aus($0)] } ?? [:],
                               titelHinweis: titel ? "Name vom Pult" : nil)
             a.brauchtGeraet = true
+            a.ersatz = .beiAusfall("Ohne Mischpult")
             a.bedienbarBeimBearbeiten = bedienbar
             if !titel { a.extras["ohneTitel"] = "1" }
             return a

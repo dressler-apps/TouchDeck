@@ -153,7 +153,7 @@ private struct ModulPanel: View {
                     b.kachel = neu
                     editor.setzen(b)
                 }, maasse: (baustein.w, baustein.h))
-                if baustein.kachel.typ.brauchtPult { ohnePult }
+                if let titel = Plugins.ersatzTitel(baustein.kachel.typ) { ersatzWahl(titel) }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -161,14 +161,14 @@ private struct ModulPanel: View {
         }
     }
 
-    /// Module, die ohne Pult an die Stelle treten können.
+    /// Module, die an die Stelle treten können: alle außer denen desselben Plugins.
     private var angebot: [(name: String, w: Int, h: Int, kachel: Kachel)] {
-        LayoutEditor.arten.filter { !$0.kachel.typ.brauchtPult && $0.kachel.typ != .tasten && editor.store.config.angebot($0.kachel.typ) }
+        LayoutEditor.arten.filter { Plugins.fuer($0.kachel.typ)?.kennung != Plugins.fuer(baustein.kachel.typ)?.kennung && $0.kachel.typ != .tasten && editor.store.config.angebot($0.kachel.typ) }
     }
 
-    @ViewBuilder private var ohnePult: some View {
+    @ViewBuilder private func ersatzWahl(_ titel: String) -> some View {
         let jetzt = editor.baustein ?? baustein
-        Section("Ohne \(Plugins.geraetName)") {
+        Section(titel) {
             Picker("Dann", selection: Binding {
                 jetzt.ersatz.map { $0.typ.rawValue } ?? (jetzt.weicht == true ? "frei" : "")
             } set: { wahl in

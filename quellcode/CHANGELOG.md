@@ -1,5 +1,21 @@
 # Release Log
 
+## 4.30 – 02.01.2027
+### Neu
+- Ersatz bei Ausfall für alle Kacheln, die eine Verbindung brauchen: stehen lassen, Platz freigeben oder ein anderes Modul zeigen
+
+## 4.23 – 02.01.2027
+### Neu
+- Einzelne Plugins lassen sich erneuern, ohne die ganze App: TouchDeck fragt, lädt nur das Plugin und startet neu
+
+## 4.22 – 02.01.2027
+### Neu
+- Spotify: eigene Warteschlange für Titel und ganze Alben, mit Umsortieren, Entfernen und Leeren. Dafür einmal neu anmelden (App → Plugins → Spotify)
+
+## 4.21 – 02.01.2027
+### Neu
+- Spotify: je Kachel Reihenfolge der Bereiche, Start, Sortierung, Umfang, Liste oder Raster, Schriftgröße und Rückkehr einstellbar
+
 ## 4.20 – 02.01.2027
 ### Neu
 - Spotify: Seiten für Künstler, Alben und Playlists mit großem Cover; beim Künstler Alben, Singles und Compilations, neueste zuerst

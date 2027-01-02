@@ -60,8 +60,23 @@ struct Config: Codable, Equatable {
 
     private var ersatzLayout: Layout? { layouts.first { $0.id == layout.ohnePult && $0.id != layout.id } }
 
-    /// Die Anordnung, die bei fehlendem Mischpult zu sehen ist.
-    var ohneMischpult: Layout { ((aktiveSeite == 0 ? ersatzLayout?.blatt(0) : nil) ?? layout).ohneMischpult() }
+    /// Was zu sehen ist: ohne Mischpult ein anderes Layout, ausgefallene Kacheln durch ihren Ersatz.
+    func angezeigt(pultFehlt: Bool, ausgefallen: Set<Kachel.Typ>) -> Layout {
+        let basis = (pultFehlt && aktiveSeite == 0 ? ersatzLayout?.blatt(0) : nil) ?? layout
+        return ausgefallen.isEmpty ? basis : basis.ohneAusgefallene { ausgefallen.contains($0) }
+    }
+
+    /// Arten, für die irgendwo ein Ersatz gewählt ist; nur nach ihnen wird gefragt.
+    var artenMitErsatz: Set<Kachel.Typ> {
+        var alle: [Baustein] = []
+        for l in layouts {
+            for seite in l.alleSeiten { alle += seite.bausteine }
+            alle += l.gemeinsam ?? []
+        }
+        var arten: Set<Kachel.Typ> = []
+        for b in alle where b.ersatz != nil || b.weicht == true { arten.insert(b.kachel.typ) }
+        return arten
+    }
 
     /// Ändert die gezeigte Seite (samt Name und Einstellungen des Layouts).
     mutating func layoutAendern(_ aendern: (inout Layout) -> Void) {

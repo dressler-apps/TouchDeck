@@ -4,7 +4,13 @@ import TouchDeckKit
 final class SynologyErweiterung: TouchDeckPlugin {
     override var kennung: String { "synology" }
     override var name: String { "Synology NAS (Backup und Speicher)" }
-    override var kacheln: [KachelArt] { [KachelArt(typ: "synology", name: "Synology NAS", breite: 8, hoehe: 9)] }
+    override func ausgefallen(_ typ: String) -> Bool {
+        let z = Synology.aktuell.zustand
+        guard z.eingerichtet, let basis = SynoAdresse.basis(z.adresse) else { return false }
+        return Erreichbarkeit.fehlt(basis.absoluteString)
+    }
+    override var kacheln: [KachelArt] { [KachelArt(typ: "synology", name: "Synology NAS", breite: 8, hoehe: 9)
+            .mit(.beiAusfall("NAS nicht erreichbar"))] }
     override var freigaben: Set<String> { ["netz"] }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
@@ -22,7 +28,7 @@ final class SynologyErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_SynologyPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_SynologyPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {

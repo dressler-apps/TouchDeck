@@ -4,7 +4,8 @@ import TouchDeckKit
 final class NachrichtenErweiterung: TouchDeckPlugin {
     override var kennung: String { "nachrichten" }
     override var name: String { "Nachrichten und WhatsApp" }
-    override var kacheln: [KachelArt] { [KachelArt(typ: "nachrichten", name: "Nachrichten und WhatsApp", breite: 8, hoehe: 11)] }
+    override var kacheln: [KachelArt] { [KachelArt(typ: "nachrichten", name: "Nachrichten und WhatsApp", breite: 8, hoehe: 11)
+            .mit(.nie("öffnet die Programme"))] }
     override var freigaben: Set<String> { ["vollzugriff", "kontakte"] }
 
     override func kachel(_ typ: String, _ daten: KachelDaten) -> AnyView {
@@ -17,7 +18,7 @@ final class NachrichtenErweiterung: TouchDeckPlugin {
 }
 
 @_cdecl("touchDeckSchnittstelle_NachrichtenPlugin")
-public func touchDeckSchnittstelle() -> Int32 { 6 }
+public func touchDeckSchnittstelle() -> Int32 { 9 }
 
 @MainActor @_cdecl("touchDeck_NachrichtenPlugin")
 public func touchDeckPlugin() -> UnsafeMutableRawPointer {
